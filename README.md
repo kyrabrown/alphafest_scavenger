@@ -1,4 +1,5 @@
 # frame_flutter_camera
+Hello all, this is just me testing, developed from CitizenOneX - so muchas gracias
 
 Connects to Frame, initiates a photo capture and returns the image to the host app for display in a scrollable list.
 
