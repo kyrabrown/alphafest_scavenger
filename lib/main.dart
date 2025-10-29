@@ -11,6 +11,9 @@ import 'package:simple_frame_app/frame_vision_app.dart';
 import 'package:simple_frame_app/simple_frame_app.dart';
 import 'package:frame_msg/tx/plain_text.dart';
 
+import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 // entry point
 void main() => runApp(const MainApp());
 
@@ -28,10 +31,16 @@ class MainAppState extends State<MainApp> with SimpleFrameAppState, FrameVisionA
   // main state of photo request/processing on/off
   bool _processing = false;
 
-  // the list of images to show in the scolling list view
+  // the list of images to show in the scrolling list view
   final List<Image> _imageList = []; // displayable image
   final List<ImageMetadata> _imageMeta = []; // metadata for each image
   final List<Uint8List> _jpegBytes = []; // raw data for sharing
+
+  // Create an instance of the QR code scanner controller
+  // object to analyze image for qr codes
+  final MobileScannerController _scannerController = MobileScannerController(
+      detectionSpeed: DetectionSpeed.noDuplicates, // Optimisation: only report a barcode once
+  );
 
   MainAppState() {
     Logger.root.level = Level.INFO;
@@ -47,6 +56,13 @@ class MainAppState extends State<MainApp> with SimpleFrameAppState, FrameVisionA
     // if possible, connect right away and load files on Frame
     // note: camera app wouldn't necessarily run on start
     tryScanAndConnectAndStart(andRun: true); // call onRun() next
+  }
+
+  // to clean up the controller when the app closes - avoid memory leaks
+  @override
+  void dispose() {
+    _scannerController.dispose(); // IMPORTANT: clean up resources
+    super.dispose();
   }
 
   @override
@@ -82,12 +98,45 @@ class MainAppState extends State<MainApp> with SimpleFrameAppState, FrameVisionA
     var imageData = photo.$1;
     var meta = photo.$2;
 
-    // update the image reel
-    setState(() { // update state since data changed
-      _imageList.insert(0, Image.memory(imageData, gaplessPlayback: true,));
-      _imageMeta.insert(0, meta);
-      _jpegBytes.insert(0, imageData);
-    });
+    _log.info("Analyzing image for QR codes...");
+    // check if photo is of april tag
+    final BarcodeCapture? result = await _scannerController.analyzeImage(Image.memory(imageData).image as String);
+    bool qrCodeFound = false;
+
+    // check if result is not null and contains any codes
+    if (result != null && result.barcodes.isNotEmpty) {
+      // == qr code detected in image
+      qrCodeFound = true;
+      final Barcode qrCode = result.barcodes.first;  // get first one (should only be 1 in each pic)
+
+      final String? urlString = qrCode.rawValue; // url contents of code
+
+      _log.info("QR Code found! Content: $urlString");
+
+      // now open url (try to at least)
+      if (urlString != null) {
+        final Uri? url = Uri.tryParse(urlString);
+        if (url != null && await canLaunchUrl(url)) {
+          await launchUrl(url, mode: LaunchMode.externalApplication);
+        } else {
+          _log.warning("QR code content is not a valid, launchable URL: $urlString");
+          var msg = TxPlainText(text: 'QR not a valid link');
+          await frame?.sendMessage(0x0a, msg.pack());
+        }
+      }
+    }
+
+    // qrcode not found, display image
+    if (!qrCodeFound) {
+      _log.info("No QR code found in image.");
+
+      // update the image reel
+      setState(() { // update state since data changed
+        _imageList.insert(0, Image.memory(imageData, gaplessPlayback: true,));
+        _imageMeta.insert(0, meta);
+        _jpegBytes.insert(0, imageData);
+      });
+    }
 
     _processing = false; // no longer processing
   }
