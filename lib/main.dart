@@ -16,6 +16,9 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:path_provider/path_provider.dart';
 
+// import laoding screen
+import 'package:frame_flutter_camera/loading_screen.dart';
+
 // import mini games
 import 'package:frame_flutter_camera/miniGames/puzzle_game_screen.dart';
 
@@ -123,6 +126,8 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
   /// The vision pipeline to run when a photo is captured
   /// Which in this case is just displaying
   FutureOr<void> process((Uint8List, ImageMetadata) photo) async {
+    if (!mounted) return;
+
     var imageData = photo.$1;
     var meta = photo.$2;
 
@@ -137,6 +142,8 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
 
     // 3. Analyze the image using its file path (which is a String)
     final BarcodeCapture? result = await _scannerController.analyzeImage(tempFile.path);
+
+    if (!mounted) return;
 
     bool qrCodeFound = false;
 
@@ -155,6 +162,37 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
         // found a mini game to play, now navigate to it
         // await = wait for mini came screen to show a result
 
+        // save the QR code photo to our list immediately
+        setState(() {
+          _imageList.insert(0, Image.memory(imageData, gaplessPlayback: true));
+          _imageMeta.insert(0, meta);
+          _jpegBytes.insert(0, imageData);
+        });
+
+        // send message to the glasses
+        var msg = TxPlainText(text: 'Game found! Opening...');
+        await frame?.sendMessage(0x0a, msg.pack());
+
+        final String gameName = qrContent.split(':')[1];
+
+        // show loading screen on phone
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => LoadingScreen(
+              imageData: imageData,
+              message: 'QR Code Scanned!\nOpening Game...',
+              gameName: gameName,
+            ),
+          ),
+        );
+
+        // wait for moment so user can read screen
+        await Future.delayed(const Duration(seconds: 2));
+
+        // pop loading screen
+        if (mounted) Navigator.of(context).pop();
+
+        // NOW navigate to actual game
         final dynamic gameResult = await Navigator.of(context).push(
           MaterialPageRoute(builder: (context) => _getGameScreenFromId(qrContent),
           ),
@@ -162,6 +200,7 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
 
         // after game returns result = save result in collection
         if (gameResult is int) {
+          if (!mounted) return;
           _log.info("Game completed! Received digit: $gameResult");
           setState(() {
             _collectedAnswers.add(gameResult);

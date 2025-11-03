@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
+// keep as stateless, just waits for user to choose answer
 class PuzzleGameScreen extends StatelessWidget {
   const PuzzleGameScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
+    return Scaffold( // flutter widget
       appBar: AppBar(
-        title: const Text('Puzzle Box'),
+        title: const Text('Puzzle Box'), // text at bottom of screen
         // Prevent the user from manually going back
         automaticallyImplyLeading: false,
       ),
