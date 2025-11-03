@@ -1,5 +1,6 @@
 // import necessary tools form other parts of the project
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart'; // core Flutter lib
@@ -13,23 +14,50 @@ import 'package:frame_msg/tx/plain_text.dart';
 
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:path_provider/path_provider.dart';
+
+// import mini games
+import 'package:frame_flutter_camera/miniGames/puzzle_game_screen.dart';
 
 // entry point
-void main() => runApp(const MainApp());
+void main() => runApp(const MainApp()); // orchestrator of minigames
 
 final _log = Logger("MainApp");
 
 // primary widget
-class MainApp extends StatefulWidget {
+class MainApp extends StatelessWidget {
   const MainApp({super.key});
 
   @override
-  MainAppState createState() => MainAppState();
+  Widget build(BuildContext context) {
+    // This widget now ONLY builds the MaterialApp
+    return MaterialApp(
+      title: 'Frame Camera',
+      theme: ThemeData.dark(),
+      // The 'home' is now a new widget that contains your state
+      home: const HomePage(),
+    );
+  }
 }
+
+//   @override
+//   MainAppState createState() => MainAppState();
+// }
+
+class HomePage extends StatefulWidget {
+  const HomePage({super.key});
+
+  @override
+  HomePageState createState() => HomePageState();
+}
+
 // mixins
-class MainAppState extends State<MainApp> with SimpleFrameAppState, FrameVisionAppState {
+class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisionAppState {
   // main state of photo request/processing on/off
   bool _processing = false;
+
+  // list to store user's answers
+  final List<int> _collectedAnswers = [];
 
   // the list of images to show in the scrolling list view
   final List<Image> _imageList = []; // displayable image
@@ -99,8 +127,17 @@ class MainAppState extends State<MainApp> with SimpleFrameAppState, FrameVisionA
     var meta = photo.$2;
 
     _log.info("Analyzing image for QR codes...");
-    // check if photo is of april tag
-    final BarcodeCapture? result = await _scannerController.analyzeImage(Image.memory(imageData).image as String);
+
+    // 1. Get a temporary directory to save the image
+    final tempDir = await getTemporaryDirectory();
+    final tempFile = File('${tempDir.path}/temp_image.jpg');
+
+    // 2. Write the image data to the temporary file
+    await tempFile.writeAsBytes(imageData);
+
+    // 3. Analyze the image using its file path (which is a String)
+    final BarcodeCapture? result = await _scannerController.analyzeImage(tempFile.path);
+
     bool qrCodeFound = false;
 
     // check if result is not null and contains any codes
@@ -109,24 +146,65 @@ class MainAppState extends State<MainApp> with SimpleFrameAppState, FrameVisionA
       qrCodeFound = true;
       final Barcode qrCode = result.barcodes.first;  // get first one (should only be 1 in each pic)
 
-      final String? urlString = qrCode.rawValue; // url contents of code
+      final String? qrContent = qrCode.rawValue; // url contents of code
 
-      _log.info("QR Code found! Content: $urlString");
+      _log.info("QR Code found! Content: $qrContent"); // gets here
+
+      // check if qr code is a game code
+      if (qrContent != null && qrContent.startsWith('minigame:')) {
+        // found a mini game to play, now navigate to it
+        // await = wait for mini came screen to show a result
+
+        final dynamic gameResult = await Navigator.of(context).push(
+          MaterialPageRoute(builder: (context) => _getGameScreenFromId(qrContent),
+          ),
+        );
+
+        // after game returns result = save result in collection
+        if (gameResult is int) {
+          _log.info("Game completed! Received digit: $gameResult");
+          setState(() {
+            _collectedAnswers.add(gameResult);
+          });
+
+          // check if have all collected digits
+          if (_collectedAnswers.length >= 5) {
+            _log.info("Quest complete! Digits: $_collectedAnswers");
+            // You can navigate to a "You Win!" screen here.
+            var msg = TxPlainText(text: 'Quest Complete!');
+            await frame?.sendMessage(0x0a, msg.pack()
+            );
+          }
+        }
+        else {
+          // not a game WR code
+          var msg = TxPlainText(text: 'Not a game QR code');
+          await frame?.sendMessage(0x0a, msg.pack());
+        }
+      }
+      else {
+        // no qr code found at all
+        _log.info("No QR code found in image.");
+      }
 
       // now open url (try to at least)
-      if (urlString != null) {
-        final Uri? url = Uri.tryParse(urlString);
+      /*
+      if (qrContent != null) {
+        final Uri? url = Uri.tryParse(qrContent);
         if (url != null && await canLaunchUrl(url)) {
           await launchUrl(url, mode: LaunchMode.externalApplication);
         } else {
-          _log.warning("QR code content is not a valid, launchable URL: $urlString");
+          _log.warning("QR code content is not a valid, launchable URL: $qrContent");
           var msg = TxPlainText(text: 'QR not a valid link');
           await frame?.sendMessage(0x0a, msg.pack());
         }
       }
+      */
+
     }
 
     // qrcode not found, display image
+    /*
     if (!qrCodeFound) {
       _log.info("No QR code found in image.");
 
@@ -137,8 +215,19 @@ class MainAppState extends State<MainApp> with SimpleFrameAppState, FrameVisionA
         _jpegBytes.insert(0, imageData);
       });
     }
+    */
 
     _processing = false; // no longer processing
+  }
+
+  // helper function to route to different mini games
+  Widget _getGameScreenFromId(String gameId) { // gameID from qrContent
+    switch (gameId) {
+      case 'minigame:puzzle_A':
+        return const PuzzleGameScreen();
+      default:
+        return const Scaffold(body: Center(child: Text('Unknown game')));
+    }
   }
 
   @override
