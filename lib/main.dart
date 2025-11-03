@@ -21,9 +21,18 @@ import 'package:frame_flutter_camera/loading_screen.dart';
 
 // import mini games
 import 'package:frame_flutter_camera/miniGames/puzzle_game_screen.dart';
+import 'package:frame_flutter_camera/miniGames/tap_code.dart';
 
 // entry point
-void main() => runApp(const MainApp()); // orchestrator of minigames
+// void main() => runApp(const MainApp()); // orchestrator of minigames
+void main() {
+  // CORRECT: Set up logging here.
+  Logger.root.level = Level.INFO;
+  Logger.root.onRecord.listen((record) {
+    debugPrint('${record.level.name}: ${record.time}: ${record.message}');
+  });
+  runApp(const MainApp());
+}
 
 final _log = Logger("MainApp");
 
@@ -59,6 +68,45 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
   // main state of photo request/processing on/off
   bool _processing = false;
 
+  final GlobalKey<TapGameScreenState> _tapGameKey = GlobalKey<TapGameScreenState>();
+  bool _isTapGameActive = false;
+
+  // update onTap method to forward taps when the game is active
+  // @override
+  // Future<void> onTap(int taps) async {
+  //   // if tap game is active, forward the tap count to it
+  //   if (_isTapGameActive) {
+  //     // use GlobalKey to call the processTap method on the child widget
+  //     _tapGameKey.currentState?.processTap(taps);
+  //     return; // Do nothing else.
+  //   }
+  // }
+  // The one and only onTap method
+  @override
+  Future<void> onTap(int taps) async {
+    // First, check if the tap game is active. If it is, forward the tap and stop.
+    if (_isTapGameActive) {
+      _tapGameKey.currentState?.processTap(taps);
+      return; // End the function here.
+    }
+
+    // If the game is NOT active, proceed with the default behavior.
+    switch (taps) {
+      case 2: // On a 2-tap...
+      // ...and if we are not already processing something...
+        if (!_processing) {
+          _processing = true;
+          // ...capture a photo and then process it.
+          await capture().then(process);
+        }
+        break;
+      default:
+      // For any other number of taps (1, 3, 4, etc.), do nothing.
+        _log.info("Received a $taps-tap, no action assigned.");
+        break;
+    }
+  }
+
   // list to store user's answers
   final List<int> _collectedAnswers = [];
 
@@ -72,13 +120,6 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
   final MobileScannerController _scannerController = MobileScannerController(
       detectionSpeed: DetectionSpeed.noDuplicates, // Optimisation: only report a barcode once
   );
-
-  MainAppState() {
-    Logger.root.level = Level.INFO;
-    Logger.root.onRecord.listen((record) {
-      debugPrint('${record.level.name}: ${record.time}: ${record.message}');
-    });
-  }
 
   @override
   void initState() { // setup
@@ -108,20 +149,20 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
     // no app-specific cleanup required here
   }
 
-  @override
-  Future<void> onTap(int taps) async { // called with 2 tap
-    switch (taps) {
-      case 2: // if 2 taps..
-        // check if there's processing in progress already and drop the request if so
-        if (!_processing) {
-          _processing = true;
-          // synchronously call the capture and processing (just display) of the photo
-          await capture().then(process);
-        }
-        break;
-      default:
-    }
-  }
+  // @override
+  // Future<void> onTap(int taps) async { // called with 2 tap
+  //   switch (taps) {
+  //     case 2: // if 2 taps..
+  //       // check if there's processing in progress already and drop the request if so
+  //       if (!_processing) {
+  //         _processing = true;
+  //         // synchronously call the capture and processing (just display) of the photo
+  //         await capture().then(process);
+  //       }
+  //       break;
+  //     default:
+  //   }
+  // }
 
   /// The vision pipeline to run when a photo is captured
   /// Which in this case is just displaying
@@ -156,6 +197,12 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
       final String? qrContent = qrCode.rawValue; // url contents of code
 
       _log.info("QR Code found! Content: $qrContent"); // gets here
+
+      if (qrContent == 'minigame:tap_B') {
+        setState(() {
+          _isTapGameActive = true;
+        });
+      }
 
       // check if qr code is a game code
       if (qrContent != null && qrContent.startsWith('minigame:')) {
@@ -197,6 +244,12 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
           MaterialPageRoute(builder: (context) => _getGameScreenFromId(qrContent),
           ),
         );
+
+        // set back to false after game ends
+        setState(() {
+          _isTapGameActive = false;
+        });
+
 
         // after game returns result = save result in collection
         if (gameResult is int) {
@@ -264,11 +317,14 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
     switch (gameId) {
       case 'minigame:puzzle_A':
         return const PuzzleGameScreen();
+      case 'minigame:tap_B':
+        return TapGameScreen(key: _tapGameKey);
       default:
         return const Scaffold(body: Center(child: Text('Unknown game')));
     }
   }
 
+  /*
   @override
   Widget build(BuildContext context) { // UI part of app
     return MaterialApp(
@@ -315,6 +371,72 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
         floatingActionButton: getFloatingActionButtonWidget(const Icon(Icons.camera_alt), const Icon(Icons.cancel)),
         persistentFooterButtons: getFooterButtonsWidget(),
       ),
+    );
+  }
+  */
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text("Game Quest"),
+        actions: [getBatteryWidget()],
+        leading: Builder(builder: (context) {
+          return IconButton(
+              icon: const Icon(Icons.settings),
+              onPressed: () => Scaffold.of(context).openDrawer());
+        }),
+      ),
+      drawer: getCameraDrawer(),
+      onDrawerChanged: (isOpened) {
+        if (!isOpened) {
+          sendExposureSettings();
+        }
+      },
+      body: Flex(
+        direction: Axis.vertical,
+        children: [
+          // Widget to show collected digits at the top
+          Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: Column(
+              children: [
+                const Text("Collected Digits:", style: TextStyle(fontSize: 20)),
+                Text(
+                  _collectedAnswers.isEmpty
+                      ? "---"
+                      : _collectedAnswers.join(' - '),
+                  style: const TextStyle(
+                      fontSize: 36, fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+          ),
+          const Divider(),
+          // The list of photos taken
+          Expanded(
+            child: ListView.separated(
+              itemCount: _imageList.length,
+              separatorBuilder: (context, index) => const Divider(height: 30),
+              itemBuilder: (context, index) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    children: [
+                      GestureDetector(
+                          onTap: () => _shareImage(_imageList[index],
+                              _imageMeta[index], _jpegBytes[index]),
+                          child: _imageList[index]),
+                      ImageMetadataWidget(meta: _imageMeta[index]),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+      persistentFooterButtons: getFooterButtonsWidget(),
     );
   }
 
