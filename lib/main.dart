@@ -140,7 +140,23 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
   @override
   Future<void> onRun() async { // called when app connects and starts glasses
     // initial message to display when running
-    var msg = TxPlainText(text: '2-Tap: take photo');
+    String statusMessage;
+    if (_collectedAnswers.isEmpty) {
+      statusMessage = "  Find a QR code\n2-Tap: take photo";
+    } else {
+      // Build the score string: "Score: 3 5 _ _"
+      List<String> scoreParts = [];
+      for (int i = 0; i < 5; i++) { // Assuming a total of 5 digits to collect
+        if (i < _collectedAnswers.length) {
+          scoreParts.add(_collectedAnswers[i].toString());
+        } else {
+          scoreParts.add('_');
+        }
+      }
+      statusMessage = "Score: ${scoreParts.join(' ')}";
+    }
+
+    var msg = TxPlainText(text: statusMessage);
     await frame!.sendMessage(0x0a, msg.pack());
   }
 
@@ -163,6 +179,36 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
   //     default:
   //   }
   // }
+  // helper function to send text to glasses to display in frames
+  Future<void> _sendTextToGlasses(String text) async {
+    _log.info("Sending to glasses: '$text'");
+    var msg = TxPlainText(text: text);
+    await frame!.sendMessage(0x0a, msg.pack());
+  }
+
+
+  Future<void> _handleGameCompletion(int gameResult) async {
+    if (!mounted) return;
+
+    // 1. Add the digit to our collection
+    setState(() {
+      _collectedAnswers.add(gameResult);
+    });
+
+    // 2. Show the "Digit Found" message and wait
+    _log.info("Game completed! Received digit: $gameResult");
+    await _sendTextToGlasses("Digit Found:\n$gameResult");
+    await Future.delayed(const Duration(seconds: 2)); // Give user time to read
+
+    // 3. Check if the entire quest is complete
+    if (_collectedAnswers.length >= 5) {
+      _log.info("Quest complete! Digits: $_collectedAnswers");
+
+      // Show the "Quest Complete" message and wait
+      await _sendTextToGlasses('Quest Complete!');
+      await Future.delayed(const Duration(seconds: 3)); // A longer delay for the final message
+    }
+  }
 
   /// The vision pipeline to run when a photo is captured
   /// Which in this case is just displaying
@@ -200,7 +246,7 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
 
       if (qrContent == 'minigame:tap_B') {
         setState(() {
-          _isTapGameActive = true;
+          _isTapGameActive = true; // know need to forward taps to child widget
         });
       }
 
@@ -227,7 +273,7 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
           MaterialPageRoute(
             builder: (_) => LoadingScreen(
               imageData: imageData,
-              message: 'QR Code Scanned!\nOpening Game...',
+              message: 'QR Code Scanned!\n  Opening Game...',
               gameName: gameName,
             ),
           ),
@@ -250,14 +296,15 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
           _isTapGameActive = false;
         });
 
+        // small delay to wait for dispose() of old minigame
+        await Future.delayed(const Duration(milliseconds: 150));
 
         // after game returns result = save result in collection
         if (gameResult is int) {
           if (!mounted) return;
           _log.info("Game completed! Received digit: $gameResult");
-          setState(() {
-            _collectedAnswers.add(gameResult);
-          });
+
+          await _handleGameCompletion(gameResult);
 
           // check if have all collected digits
           if (_collectedAnswers.length >= 5) {
@@ -268,15 +315,11 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
             );
           }
         }
-        else {
-          // not a game WR code
-          var msg = TxPlainText(text: 'Not a game QR code');
-          await frame?.sendMessage(0x0a, msg.pack());
-        }
       }
       else {
-        // no qr code found at all
-        _log.info("No QR code found in image.");
+        // not a game WR code
+        var msg = TxPlainText(text: 'Not a game QR code');
+        await frame?.sendMessage(0x0a, msg.pack());
       }
 
       // now open url (try to at least)
@@ -294,6 +337,20 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
       */
 
     }
+    else {
+      // no qr code found at all - save regular photo
+      _log.info("No Game code found in image.");
+
+      setState(() {
+        _imageList.insert(0, Image.memory(imageData, gaplessPlayback: true));
+        _imageMeta.insert(0, meta);
+        _jpegBytes.insert(0, imageData);
+      });
+
+      // Optionally give the user feedback on the glasses
+      var msg = TxPlainText(text: 'Photo saved');
+      await frame?.sendMessage(0x0a, msg.pack());
+    }
 
     // qrcode not found, display image
     /*
@@ -310,6 +367,9 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
     */
 
     _processing = false; // no longer processing
+
+    // set up for another mini game
+    await onRun();
   }
 
   // helper function to route to different mini games
@@ -318,7 +378,7 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
       case 'minigame:puzzle_A':
         return const PuzzleGameScreen();
       case 'minigame:tap_B':
-        return TapGameScreen(key: _tapGameKey);
+        return TapGameScreen(key: _tapGameKey, sendTextToGlasses: _sendTextToGlasses);
       default:
         return const Scaffold(body: Center(child: Text('Unknown game')));
     }
