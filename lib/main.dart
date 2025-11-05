@@ -197,7 +197,7 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
 
     // 2. Show the "Digit Found" message and wait
     _log.info("Game completed! Received digit: $gameResult");
-    await _sendTextToGlasses("Digit Found:\n$gameResult");
+    await _sendTextToGlasses("Digit Found: $gameResult");
     await Future.delayed(const Duration(seconds: 2)); // Give user time to read
 
     // 3. Check if the entire quest is complete

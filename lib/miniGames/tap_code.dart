@@ -103,7 +103,7 @@ class TapGameScreenState extends State<TapGameScreen> {
   @override
   void dispose() {
     _resetFeedbackTimer?.cancel();
-    widget.sendTextToGlasses(''); // clear display on glasses
+    // widget.sendTextToGlasses(''); // clear display on glasses
     super.dispose();
   }
 
