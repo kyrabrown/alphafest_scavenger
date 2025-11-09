@@ -9,7 +9,7 @@ class TapGameScreen extends StatefulWidget {
   State<TapGameScreen> createState() => TapGameScreenState();
 }
 
-// IMPORTANT: We add the 'StateSetter' mixin to get a `setState` we can pass up.
+// add the 'StateSetter' mixin to get a `setState` we can pass up.
 class TapGameScreenState extends State<TapGameScreen> {
 
   @override

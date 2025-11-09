@@ -22,6 +22,8 @@ import 'package:frame_flutter_camera/loading_screen.dart';
 // import mini games
 import 'package:frame_flutter_camera/miniGames/puzzle_game_screen.dart';
 import 'package:frame_flutter_camera/miniGames/tap_code.dart';
+import 'package:frame_flutter_camera/miniGames/trivia_game_screen.dart';
+import 'package:frame_flutter_camera/miniGames/trivia_question.dart';
 
 // entry point
 // void main() => runApp(const MainApp()); // orchestrator of minigames
@@ -71,6 +73,9 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
   final GlobalKey<TapGameScreenState> _tapGameKey = GlobalKey<TapGameScreenState>();
   bool _isTapGameActive = false;
 
+  final GlobalKey<TriviaGameScreenState> _triviaGameKey = GlobalKey<TriviaGameScreenState>();
+  bool _isTriviaGameActive = false;
+
   // update onTap method to forward taps when the game is active
   // @override
   // Future<void> onTap(int taps) async {
@@ -82,9 +87,14 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
   //   }
   // }
   // The one and only onTap method
+
   @override
   Future<void> onTap(int taps) async {
     // First, check if the tap game is active. If it is, forward the tap and stop.
+    if (_isTriviaGameActive) {
+      _triviaGameKey.currentState?.processTap(taps);
+      return; // Stop further processing
+    }
     if (_isTapGameActive) {
       _tapGameKey.currentState?.processTap(taps);
       return; // End the function here.
@@ -121,6 +131,24 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
       detectionSpeed: DetectionSpeed.noDuplicates, // Optimisation: only report a barcode once
   );
 
+  final Map<String, TriviaQuestion> _triviaPuzzles = {
+    'puzzle_A': TriviaQuestion(
+      question: "What is 2 + 2?",
+      options: [
+        "1 tap: Three",
+        "2 taps: Five",
+        "3 taps: Six",
+        "4 taps: Four"
+      ],
+      // The correct answer "Four" is at index 3 of the options list.
+      // The correct number of taps is index + 1. So, 3 + 1 = 4.
+      // The digit returned will be 4.
+      correctAnswerIndex: 3,
+    ),
+    // You can add more puzzles here later
+    // 'puzzle_C': TriviaQuestion(...)
+  };
+
   @override
   void initState() { // setup
     super.initState();
@@ -142,7 +170,7 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
     // initial message to display when running
     String statusMessage;
     if (_collectedAnswers.isEmpty) {
-      statusMessage = "  Find a QR code\n2-Tap: take photo";
+      statusMessage = "     Find a QR code\nDouble tap: take photo";
     } else {
       // Build the score string: "Score: 3 5 _ _"
       List<String> scoreParts = [];
@@ -244,10 +272,14 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
 
       _log.info("QR Code found! Content: $qrContent"); // gets here
 
+
       if (qrContent == 'minigame:tap_B') {
         setState(() {
           _isTapGameActive = true; // know need to forward taps to child widget
         });
+      }
+      else if (qrContent == 'minigame:puzzle_A') {
+        setState(() { _isTriviaGameActive = true; });
       }
 
       // check if qr code is a game code
@@ -294,6 +326,7 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
         // set back to false after game ends
         setState(() {
           _isTapGameActive = false;
+          _isTriviaGameActive = false;
         });
 
         // small delay to wait for dispose() of old minigame
@@ -321,20 +354,6 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
         var msg = TxPlainText(text: 'Not a game QR code');
         await frame?.sendMessage(0x0a, msg.pack());
       }
-
-      // now open url (try to at least)
-      /*
-      if (qrContent != null) {
-        final Uri? url = Uri.tryParse(qrContent);
-        if (url != null && await canLaunchUrl(url)) {
-          await launchUrl(url, mode: LaunchMode.externalApplication);
-        } else {
-          _log.warning("QR code content is not a valid, launchable URL: $qrContent");
-          var msg = TxPlainText(text: 'QR not a valid link');
-          await frame?.sendMessage(0x0a, msg.pack());
-        }
-      }
-      */
 
     }
     else {
@@ -374,66 +393,28 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
 
   // helper function to route to different mini games
   Widget _getGameScreenFromId(String gameId) { // gameID from qrContent
+
+    final String gameName = gameId.split(':')[1];
+
     switch (gameId) {
       case 'minigame:puzzle_A':
-        return const PuzzleGameScreen();
+        // return const PuzzleGameScreen();
+        final question = _triviaPuzzles[gameName];
+        if (question != null) {
+          return TriviaGameScreen(
+            key: _triviaGameKey, // Use the new GlobalKey
+            sendTextToGlasses: _sendTextToGlasses,
+            question: question, // Pass the question object
+          );
+        } else {
+          return const Scaffold(body: Center(child: Text('No question found')));
+        }
       case 'minigame:tap_B':
         return TapGameScreen(key: _tapGameKey, sendTextToGlasses: _sendTextToGlasses);
       default:
         return const Scaffold(body: Center(child: Text('Unknown game')));
     }
   }
-
-  /*
-  @override
-  Widget build(BuildContext context) { // UI part of app
-    return MaterialApp(
-      title: 'Frame Camera',
-      theme: ThemeData.dark(),
-      home: Scaffold(
-        appBar: AppBar(
-          title: const Text("Frame Camera"),
-          actions: [getBatteryWidget()]
-        ),
-        drawer: getCameraDrawer(),
-        onDrawerChanged: (isOpened) {
-          if (!isOpened) {
-            // if the user closes the camera settings, send the updated settings to Frame
-            sendExposureSettings();
-          }
-        },
-        body: Flex(
-          direction: Axis.vertical,
-          children: [
-            Expanded(
-              // scrollable list view for multiple photos
-              child: ListView.separated(
-                itemBuilder: (context, index) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Column(
-                      children: [
-                        GestureDetector(
-                          onTap: () => _shareImage(_imageList[index], _imageMeta[index], _jpegBytes[index]),
-                          child: _imageList[index]
-                        ),
-                        ImageMetadataWidget(meta: _imageMeta[index]),
-                      ],
-                    )
-                  );
-                },
-                separatorBuilder: (context, index) => const Divider(height: 30),
-                itemCount: _imageList.length,
-              ),
-            ),
-          ]
-        ),
-        floatingActionButton: getFloatingActionButtonWidget(const Icon(Icons.camera_alt), const Icon(Icons.cancel)),
-        persistentFooterButtons: getFooterButtonsWidget(),
-      ),
-    );
-  }
-  */
 
   @override
   Widget build(BuildContext context) {
