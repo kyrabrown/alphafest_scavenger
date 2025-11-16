@@ -28,31 +28,31 @@ class TriviaGameScreenState extends State<TriviaGameScreen> {
   @override
   void initState() {
     super.initState();
-    // When the game starts, send the question and options to the glasses
+    // when the game starts, send the question and options to the glasses
     _displayQuestionOnGlasses();
   }
 
   /// Formats and sends the full question and options to the glasses.
   void _displayQuestionOnGlasses() {
-    // Using an empty line for spacing
+    // using an empty line for spacing
     final fullText = [
       widget.question.question,
-      "", // Adds a nice newline for spacing
+      "", // adds a nice newline for spacing
       ...widget.question.options,
     ].join('\n');
 
     widget.sendTextToGlasses(fullText);
   }
 
-  // This method will be called BY THE PARENT (HomePageState) when a tap is detected
+  // method will be called BY THE PARENT (HomePageState) when a tap is detected
   void processTap(int tapCount) {
-    if (_answered) return; // Don't process taps if they already answered
+    if (_answered) return; // don't process taps if they already answered
 
     setState(() {
-      _answered = true; // Lock in the answer
+      _answered = true; // lock in the answer
     });
 
-    // Check if the number of taps matches the correct answer
+    // check if the number of taps matches the correct answer
     if (tapCount == widget.question.correctAnswerTaps) {
       // CORRECT ANSWER
       setState(() {
@@ -60,7 +60,7 @@ class TriviaGameScreenState extends State<TriviaGameScreen> {
       });
       widget.sendTextToGlasses("Correct!");
 
-      // Wait a moment, then pop the screen with the result (the number of taps)
+      // wait a moment, then pop the screen with the result (the number of taps)
       Future.delayed(const Duration(seconds: 2), () {
         if (mounted) {
           Navigator.of(context).pop(widget.question.correctAnswerTaps);

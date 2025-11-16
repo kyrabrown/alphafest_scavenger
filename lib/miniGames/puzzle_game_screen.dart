@@ -9,7 +9,7 @@ class PuzzleGameScreen extends StatelessWidget {
     return Scaffold( // flutter widget
       appBar: AppBar(
         title: const Text('Puzzle Box'), // text at bottom of screen
-        // Prevent the user from manually going back
+        // prevent the user from manually going back
         automaticallyImplyLeading: false,
       ),
       body: Center(
@@ -28,8 +28,8 @@ class PuzzleGameScreen extends StatelessWidget {
               return ElevatedButton(
                 child: Text('The digit was $digit'),
                 onPressed: () {
-                  // This is how you send the result back!
-                  // It "pops" the screen off the navigation stack
+                  // this is how you send the result back!
+                  // it "pops" the screen off the navigation stack
                   // and returns the digit as the result.
                   Navigator.of(context).pop(digit);
                 },

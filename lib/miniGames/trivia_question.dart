@@ -2,8 +2,8 @@
 
 class TriviaQuestion {
   final String question;
-  final List<String> options; // e.g., ["1. Four", "2. Three", "3. Five", "4. Two"]
-  final int correctAnswerIndex; // The index of the correct answer in the options list
+  final List<String> options; // ex. ["1. Four", "2. Three", "3. Five", "4. Two"]
+  final int correctAnswerIndex; // index of the correct answer in the options list
 
   TriviaQuestion({
     required this.question,

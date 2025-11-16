@@ -15,8 +15,8 @@ class TapGameScreenState extends State<TapGameScreen> {
   @override
   void initState() {
     super.initState();
-    // This code runs ONCE when the widget is first built.
-    // It's the perfect place to set the initial text on the glasses.
+    // this code runs once when the widget is first built
+    // set the initial text on the glasses
     widget.sendTextToGlasses('Waiting for taps...\n    - - - -'); // first thing shown when
   }
 
@@ -29,11 +29,11 @@ class TapGameScreenState extends State<TapGameScreen> {
   bool _isComplete = false;
   Timer? _resetFeedbackTimer;
 
-  // This method will be called BY THE PARENT (HomePageState)
+  // method will be called BY THE PARENT (HomePageState)
   void processTap(int tapCount) {
-    if (_isComplete) return; // Game already won, do nothing.
+    if (_isComplete) return; // game already won, do nothing.
 
-    // Use `setState` to update the UI with the new tap.
+    // use `setState` to update the UI with the new tap.
     setState(() {
       _userSequence.add(tapCount);
 
@@ -44,31 +44,31 @@ class TapGameScreenState extends State<TapGameScreen> {
   }
 
   void _checkSequence() {
-    // Cancel any pending feedback reset
+    // cancel any pending feedback reset
     _resetFeedbackTimer?.cancel();
 
     // list to store user's answers (tap sequences)
     List<String> statusParts = [];
     for (int i = 0; i < _correctSequence.length; i++) {
       if (i < _userSequence.length) {
-        // If the user has entered this part of the sequence, show the number.
+        // if the user has entered this part of the sequence, show the number.
         statusParts.add(_userSequence[i].toString());
       } else {
-        // Otherwise, show a placeholder dash.
+        // otherwise, show a placeholder dash.
         statusParts.add('-');
       }
     }
-    String glassesStatus = statusParts.join(' '); // Will look like "2 3 - -"
+    String glassesStatus = statusParts.join(' '); // ex. "2 3 - -"
 
     // Check for an incorrect tap.
     for (int i = 0; i < _userSequence.length; i++) {
       if (_userSequence[i] != _correctSequence[i]) {
         _feedbackMessage = 'Incorrect! Sequence reset.';
-        _userSequence = []; // Reset the sequence.
+        _userSequence = []; // reset the sequence.
 
         widget.sendTextToGlasses('Incorrect!');
 
-        // After showing "Incorrect", reset the message back after 2 seconds.
+        // after showing "Incorrect", reset the message back after 2 seconds.
         _resetFeedbackTimer = Timer(const Duration(seconds: 2), () {
           setState(() {
             _feedbackMessage = 'Waiting for taps...';
@@ -91,7 +91,7 @@ class TapGameScreenState extends State<TapGameScreen> {
 
       widget.sendTextToGlasses('Unlocked!');
 
-      // Wait a moment, then pop the screen with the result.
+      // wait a moment, then pop the screen with the result.
       Future.delayed(const Duration(seconds: 2), () {
         if (mounted) {
           Navigator.of(context).pop(_gameResultDigit);

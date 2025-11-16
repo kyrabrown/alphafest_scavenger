@@ -13,14 +13,14 @@ import 'package:simple_frame_app/simple_frame_app.dart';
 import 'package:frame_msg/tx/plain_text.dart';
 
 import 'package:mobile_scanner/mobile_scanner.dart';
-import 'package:url_launcher/url_launcher.dart';
+// import 'package:url_launcher/url_launcher.dart';
 import 'package:path_provider/path_provider.dart';
 
-// import laoding screen
+// import loading screen
 import 'package:frame_flutter_camera/loading_screen.dart';
 
 // import mini games
-import 'package:frame_flutter_camera/miniGames/puzzle_game_screen.dart';
+// import 'package:frame_flutter_camera/miniGames/puzzle_game_screen.dart';
 import 'package:frame_flutter_camera/miniGames/tap_code.dart';
 import 'package:frame_flutter_camera/miniGames/trivia_game_screen.dart';
 import 'package:frame_flutter_camera/miniGames/trivia_question.dart';
@@ -28,7 +28,7 @@ import 'package:frame_flutter_camera/miniGames/trivia_question.dart';
 // entry point
 // void main() => runApp(const MainApp()); // orchestrator of minigames
 void main() {
-  // CORRECT: Set up logging here.
+  // logging
   Logger.root.level = Level.INFO;
   Logger.root.onRecord.listen((record) {
     debugPrint('${record.level.name}: ${record.time}: ${record.message}');
@@ -54,10 +54,6 @@ class MainApp extends StatelessWidget {
   }
 }
 
-//   @override
-//   MainAppState createState() => MainAppState();
-// }
-
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -76,31 +72,19 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
   final GlobalKey<TriviaGameScreenState> _triviaGameKey = GlobalKey<TriviaGameScreenState>();
   bool _isTriviaGameActive = false;
 
-  // update onTap method to forward taps when the game is active
-  // @override
-  // Future<void> onTap(int taps) async {
-  //   // if tap game is active, forward the tap count to it
-  //   if (_isTapGameActive) {
-  //     // use GlobalKey to call the processTap method on the child widget
-  //     _tapGameKey.currentState?.processTap(taps);
-  //     return; // Do nothing else.
-  //   }
-  // }
-  // The one and only onTap method
-
   @override
   Future<void> onTap(int taps) async {
-    // First, check if the tap game is active. If it is, forward the tap and stop.
+    // check if the tap game is active. If it is, forward the tap and stop.
     if (_isTriviaGameActive) {
       _triviaGameKey.currentState?.processTap(taps);
-      return; // Stop further processing
+      return; // stop further processing
     }
     if (_isTapGameActive) {
       _tapGameKey.currentState?.processTap(taps);
-      return; // End the function here.
+      return; // end the function here.
     }
 
-    // If the game is NOT active, proceed with the default behavior.
+    // ff the game is NOT active, proceed with the default behavior.
     switch (taps) {
       case 2: // On a 2-tap...
       // ...and if we are not already processing something...
@@ -111,7 +95,7 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
         }
         break;
       default:
-      // For any other number of taps (1, 3, 4, etc.), do nothing.
+      // for any other number of taps (1, 3, 4, etc.), do nothing.
         _log.info("Received a $taps-tap, no action assigned.");
         break;
     }
@@ -125,14 +109,14 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
   final List<ImageMetadata> _imageMeta = []; // metadata for each image
   final List<Uint8List> _jpegBytes = []; // raw data for sharing
 
-  // Create an instance of the QR code scanner controller
+  // create an instance of the QR code scanner controller
   // object to analyze image for qr codes
   final MobileScannerController _scannerController = MobileScannerController(
       detectionSpeed: DetectionSpeed.noDuplicates, // Optimisation: only report a barcode once
   );
 
   final Map<String, TriviaQuestion> _triviaPuzzles = {
-    'puzzle_A': TriviaQuestion(
+    'trivia': TriviaQuestion(
       question: "What is 2 + 2?",
       options: [
         "1 tap: Three",
@@ -140,9 +124,9 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
         "3 taps: Six",
         "4 taps: Four"
       ],
-      // The correct answer "Four" is at index 3 of the options list.
-      // The correct number of taps is index + 1. So, 3 + 1 = 4.
-      // The digit returned will be 4.
+      // correct answer "Four" is at index 3 of the options list
+      // correct number of taps is index + 1. So, 3 + 1 = 4
+      // digit returned will be 4
       correctAnswerIndex: 3,
     ),
     // You can add more puzzles here later
@@ -193,20 +177,6 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
     // no app-specific cleanup required here
   }
 
-  // @override
-  // Future<void> onTap(int taps) async { // called with 2 tap
-  //   switch (taps) {
-  //     case 2: // if 2 taps..
-  //       // check if there's processing in progress already and drop the request if so
-  //       if (!_processing) {
-  //         _processing = true;
-  //         // synchronously call the capture and processing (just display) of the photo
-  //         await capture().then(process);
-  //       }
-  //       break;
-  //     default:
-  //   }
-  // }
   // helper function to send text to glasses to display in frames
   Future<void> _sendTextToGlasses(String text) async {
     _log.info("Sending to glasses: '$text'");
@@ -218,21 +188,21 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
   Future<void> _handleGameCompletion(int gameResult) async {
     if (!mounted) return;
 
-    // 1. Add the digit to our collection
+    // 1. add the digit to collection
     setState(() {
       _collectedAnswers.add(gameResult);
     });
 
-    // 2. Show the "Digit Found" message and wait
+    // 2. show the "Digit Found" message and wait
     _log.info("Game completed! Received digit: $gameResult");
     await _sendTextToGlasses("Digit Found: $gameResult");
     await Future.delayed(const Duration(seconds: 2)); // Give user time to read
 
-    // 3. Check if the entire quest is complete
+    // 3. check if the entire quest is complete
     if (_collectedAnswers.length >= 5) {
       _log.info("Quest complete! Digits: $_collectedAnswers");
 
-      // Show the "Quest Complete" message and wait
+      // show the "Quest Complete" message and wait
       await _sendTextToGlasses('Quest Complete!');
       await Future.delayed(const Duration(seconds: 3)); // A longer delay for the final message
     }
@@ -260,12 +230,10 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
 
     if (!mounted) return;
 
-    bool qrCodeFound = false;
-
     // check if result is not null and contains any codes
     if (result != null && result.barcodes.isNotEmpty) {
+
       // == qr code detected in image
-      qrCodeFound = true;
       final Barcode qrCode = result.barcodes.first;  // get first one (should only be 1 in each pic)
 
       final String? qrContent = qrCode.rawValue; // url contents of code
@@ -273,12 +241,12 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
       _log.info("QR Code found! Content: $qrContent"); // gets here
 
 
-      if (qrContent == 'minigame:tap_B') {
+      if (qrContent == 'minigame:tap_code') {
         setState(() {
           _isTapGameActive = true; // know need to forward taps to child widget
         });
       }
-      else if (qrContent == 'minigame:puzzle_A') {
+      else if (qrContent == 'minigame:trivia') {
         setState(() { _isTriviaGameActive = true; });
       }
 
@@ -371,20 +339,6 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
       await frame?.sendMessage(0x0a, msg.pack());
     }
 
-    // qrcode not found, display image
-    /*
-    if (!qrCodeFound) {
-      _log.info("No QR code found in image.");
-
-      // update the image reel
-      setState(() { // update state since data changed
-        _imageList.insert(0, Image.memory(imageData, gaplessPlayback: true,));
-        _imageMeta.insert(0, meta);
-        _jpegBytes.insert(0, imageData);
-      });
-    }
-    */
-
     _processing = false; // no longer processing
 
     // set up for another mini game
@@ -393,11 +347,10 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
 
   // helper function to route to different mini games
   Widget _getGameScreenFromId(String gameId) { // gameID from qrContent
-
     final String gameName = gameId.split(':')[1];
 
-    switch (gameId) {
-      case 'minigame:puzzle_A':
+    switch (gameName) {
+      case 'trivia':
         // return const PuzzleGameScreen();
         final question = _triviaPuzzles[gameName];
         if (question != null) {
@@ -409,7 +362,7 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
         } else {
           return const Scaffold(body: Center(child: Text('No question found')));
         }
-      case 'minigame:tap_B':
+      case 'tap_code':
         return TapGameScreen(key: _tapGameKey, sendTextToGlasses: _sendTextToGlasses);
       default:
         return const Scaffold(body: Center(child: Text('Unknown game')));
