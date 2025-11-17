@@ -20,7 +20,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:frame_flutter_camera/loading_screen.dart';
 
 // import mini games
-// import 'package:frame_flutter_camera/miniGames/puzzle_game_screen.dart';
+import 'package:frame_flutter_camera/miniGames/card_match_screen.dart';
 import 'package:frame_flutter_camera/miniGames/tap_code.dart';
 import 'package:frame_flutter_camera/miniGames/trivia_game_screen.dart';
 import 'package:frame_flutter_camera/miniGames/trivia_question.dart';
@@ -72,6 +72,9 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
   final GlobalKey<TriviaGameScreenState> _triviaGameKey = GlobalKey<TriviaGameScreenState>();
   bool _isTriviaGameActive = false;
 
+  final GlobalKey<CardMatchScreenState> _cardMatchGameKey = GlobalKey<CardMatchScreenState>();
+  bool _isCardMatchGameActive = false;
+
   @override
   Future<void> onTap(int taps) async {
     // check if the tap game is active. If it is, forward the tap and stop.
@@ -82,6 +85,15 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
     if (_isTapGameActive) {
       _tapGameKey.currentState?.processTap(taps);
       return; // end the function here.
+    }
+
+    // If a matching game is active, a double tap should trigger a new QR scan.
+    if (_isCardMatchGameActive) {
+      if (taps == 2 && !_processing) {
+        _processing = true;
+        await capture().then(process);
+      }
+      return;
     }
 
     // ff the game is NOT active, proceed with the default behavior.
@@ -153,7 +165,9 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
   Future<void> onRun() async { // called when app connects and starts glasses
     // initial message to display when running
     String statusMessage;
-    if (_collectedAnswers.isEmpty) {
+    if (_isCardMatchGameActive) {
+        statusMessage = "Double tap to scan next card";
+    } else if (_collectedAnswers.isEmpty) {
       statusMessage = "     Find a QR code\nDouble tap: take photo";
     } else {
       // Build the score string: "Score: 3 5 _ _"
@@ -240,20 +254,26 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
 
       _log.info("QR Code found! Content: $qrContent"); // gets here
 
+      // If the card matching game is active, just forward the QR content.
+      if (_isCardMatchGameActive && qrContent != null) {
+        await _cardMatchGameKey.currentState?.processQrCode(qrContent);
+        _processing = false; // Allow next scan
+        await onRun(); // Refresh the glasses display
+        return; // Stop here
+      }
 
-      if (qrContent == 'minigame:tap_code') {
-        setState(() {
-          _isTapGameActive = true; // know need to forward taps to child widget
-        });
-      }
-      else if (qrContent == 'minigame:trivia') {
-        setState(() { _isTriviaGameActive = true; });
-      }
 
       // check if qr code is a game code
       if (qrContent != null && qrContent.startsWith('minigame:')) {
-        // found a mini game to play, now navigate to it
-        // await = wait for mini came screen to show a result
+        // Set the active game flag BEFORE navigating
+        final String gameName = qrContent.split(':')[1];
+        if (gameName == 'matching') {
+          setState(() => _isCardMatchGameActive = true);
+        } else if (gameName == 'tap_code') {
+          setState(() => _isTapGameActive = true);
+        } else if (gameName == 'trivia') {
+          setState(() => _isTriviaGameActive = true);
+        }
 
         // save the QR code photo to our list immediately
         setState(() {
@@ -265,8 +285,6 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
         // send message to the glasses
         var msg = TxPlainText(text: 'Game found! Opening...');
         await frame?.sendMessage(0x0a, msg.pack());
-
-        final String gameName = qrContent.split(':')[1];
 
         // show loading screen on phone
         Navigator.of(context).push(
@@ -285,37 +303,29 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
         // pop loading screen
         if (mounted) Navigator.of(context).pop();
 
-        // NOW navigate to actual game
-        final dynamic gameResult = await Navigator.of(context).push(
-          MaterialPageRoute(builder: (context) => _getGameScreenFromId(qrContent),
-          ),
-        );
+        // NOW navigate to actual game and handle the result in a callback
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (context) => _getGameScreenFromId(qrContent)),
+        ).then((gameResult) async {
+          // This block runs after the game screen is popped.
+          setState(() {
+            _isTapGameActive = false;
+            _isTriviaGameActive = false;
+            _isCardMatchGameActive = false;
+          });
 
-        // set back to false after game ends
-        setState(() {
-          _isTapGameActive = false;
-          _isTriviaGameActive = false;
+          await Future.delayed(const Duration(milliseconds: 150));
+
+          if (gameResult is int) {
+            if (!mounted) return;
+            await _handleGameCompletion(gameResult);
+          }
+          // After a game finishes, refresh the main state.
+          await onRun();
         });
 
-        // small delay to wait for dispose() of old minigame
-        await Future.delayed(const Duration(milliseconds: 150));
-
-        // after game returns result = save result in collection
-        if (gameResult is int) {
-          if (!mounted) return;
-          _log.info("Game completed! Received digit: $gameResult");
-
-          await _handleGameCompletion(gameResult);
-
-          // check if have all collected digits
-          if (_collectedAnswers.length >= 5) {
-            _log.info("Quest complete! Digits: $_collectedAnswers");
-            // You can navigate to a "You Win!" screen here.
-            var msg = TxPlainText(text: 'Quest Complete!');
-            await frame?.sendMessage(0x0a, msg.pack()
-            );
-          }
-        }
+        _processing = false;
+        return;
       }
       else {
         // not a game WR code
@@ -350,6 +360,12 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
     final String gameName = gameId.split(':')[1];
 
     switch (gameName) {
+      case 'matching':
+        return CardMatchScreen(
+          key: _cardMatchGameKey,
+          sendTextToGlasses: _sendTextToGlasses,
+          initialQrContent: gameId, // Pass the first QR code
+        );
       case 'trivia':
         // return const PuzzleGameScreen();
         final question = _triviaPuzzles[gameName];
