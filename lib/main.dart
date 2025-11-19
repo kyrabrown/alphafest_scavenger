@@ -18,12 +18,17 @@ import 'package:path_provider/path_provider.dart';
 
 // import loading screen
 import 'package:frame_flutter_camera/loading_screen.dart';
+import 'package:frame_flutter_camera/in_game_screen.dart';
+
+
+import 'package:frame_flutter_camera/miniGames/intro_screen.dart';
 
 // import mini games
 import 'package:frame_flutter_camera/miniGames/card_match_screen.dart';
 import 'package:frame_flutter_camera/miniGames/tap_code.dart';
 import 'package:frame_flutter_camera/miniGames/trivia_game_screen.dart';
 import 'package:frame_flutter_camera/miniGames/trivia_question.dart';
+
 
 // entry point
 // void main() => runApp(const MainApp()); // orchestrator of minigames
@@ -66,6 +71,9 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
   // main state of photo request/processing on/off
   bool _processing = false;
 
+  final GlobalKey<IntroScreenState> _introGameKey = GlobalKey<IntroScreenState>();
+  bool _isIntroActive = false;
+
   final GlobalKey<TapGameScreenState> _tapGameKey = GlobalKey<TapGameScreenState>();
   bool _isTapGameActive = false;
 
@@ -88,6 +96,11 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
     if (_isTapGameActive) {
       _tapGameKey.currentState?.processTap(taps);
       return; // end the function here.
+    }
+
+    if (_isIntroActive) {
+      _introGameKey.currentState?.processTap(taps);
+      return;
     }
 
     // If a matching game is active, a double tap should trigger a new QR scan.
@@ -173,9 +186,9 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
     } else if (_collectedAnswers.isEmpty) {
       statusMessage = "     Find a QR code\nDouble tap: take photo";
     } else {
-      // Build the score string: "Score: 3 5 _ _"
+      // Build the score string: "Score: 3 5 _"
       List<String> scoreParts = [];
-      for (int i = 0; i < 4; i++) { // Assuming a total of 5 digits to collect
+      for (int i = 0; i < 3; i++) { // Assuming a total of 5 digits to collect
         if (i < _collectedAnswers.length) {
           scoreParts.add(_collectedAnswers[i].toString());
         } else {
@@ -259,8 +272,8 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
     // 3. check if the entire quest is complete
     if (_collectedAnswers.length == 3) {
       _log.info("Vault code complete! Digits: $_collectedAnswers");
-      await _sendTextToGlasses('  Congratulations, \nyou found the last digit, \ntry cracking the lock!');
-      await Future.delayed(const Duration(seconds: 5)); // A longer delay for the final message
+      await _sendTextToGlasses('Congratulations, \nyou found the last digit, \ntry cracking the lock!');
+      await Future.delayed(const Duration(seconds: 4)); // A longer delay for the final message
     } else {
 
       // show the "Quest Complete" message and wait
@@ -327,6 +340,7 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
           if (gameName == 'matching') _isCardMatchGameActive = true;
           if (gameName == 'tap_code') _isTapGameActive = true;
           if (gameName == 'trivia') _isTriviaGameActive = true;
+          if (gameName == 'intro') _isIntroActive = true;
         });
 
         // save the QR code photo to our list immediately
@@ -337,7 +351,8 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
         });
 
         // send message to the glasses
-        var msg = TxPlainText(text: 'Game found! Opening...');
+        // var msg = TxPlainText(text: 'Game found! Opening...');
+        var msg = TxPlainText(text: 'Loading...');
         await frame?.sendMessage(0x0a, msg.pack());
 
         // show loading screen on phone
@@ -366,6 +381,7 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
             _isTapGameActive = false;
             _isTriviaGameActive = false;
             _isCardMatchGameActive = false;
+            _isIntroActive = false;
           });
 
           await Future.delayed(const Duration(milliseconds: 150));
@@ -414,6 +430,15 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
     final String gameName = gameId.split(':')[1];
 
     switch (gameName) {
+      case 'intro':
+        return InGameScreen(
+          gameName: "MISSION BRIEFING",
+          gameImagePath: 'assets/images/safe.png',
+          gameWidget: IntroScreen(
+            key: _introGameKey,
+            sendTextToGlasses: _sendTextToGlasses,
+          ),
+        );
       case 'matching':
         return CardMatchScreen(
           key: _cardMatchGameKey,

@@ -21,6 +21,18 @@ class CardMatchScreenState extends State<CardMatchScreen> {
   final Set<String> _foundMatchingPairs = {};
   static const int _totalMatchingPairs = 3; // 6 cards = 3 pairs
 
+  // New state to hold the path of the image to display
+  String? _currentImagePath;
+
+  // Maps the card identifier from the QR code to an image file.
+  // Make sure these images exist in your 'assets/images/' folder and are in pubspec.yaml
+  final Map<String, String> _cardImageMap = {
+    'money': 'assets/images/money.png',
+    'coins': 'assets/images/coins.png',
+    'lock': 'assets/images/lock.png',
+    // Add other pairs here, e.g., 'jewel': 'assets/images/jewel.png'
+  };
+
   String _status = "Scan a card to start";
 
   @override
@@ -63,9 +75,9 @@ class CardMatchScreenState extends State<CardMatchScreen> {
     if (_lastScannedMatchingCard == null) { // this is the first card to scan for the game
       _lastScannedMatchingCard = qrContent;
       if (isInitialScan) {
-        await widget.sendTextToGlasses("     Game started! \nScan another card to find a match.");
+        await widget.sendTextToGlasses("       Game started! \nScan another card \nto find a match.");
          setState(() {
-          _status = "Game started!\nCard 1: $cardIdentifier\nScan another card to find a match.";
+          _status = "Game started!\nCard 1: $cardIdentifier\nScan another card \nto find a match.";
         });
       } else {
         await widget.sendTextToGlasses("Card 1 scanned. Scan another for a match.");
@@ -91,8 +103,13 @@ class CardMatchScreenState extends State<CardMatchScreen> {
         if (_foundMatchingPairs.length == _totalMatchingPairs) { // matched all cards!!
           await widget.sendTextToGlasses("You matched all cards!");
           await Future.delayed(const Duration(seconds: 1));
+
+          // Display the code for the next game on the glasses
+          await widget.sendTextToGlasses("The tap code is: 2-1-3");
+          await Future.delayed(const Duration(seconds: 4)); // Give the user time to read it
+
           if (mounted) {
-            Navigator.of(context).pop(3); // Return digit '3', or tapcode
+            Navigator.of(context).pop(); // Return digit '3', or tapcode
           }
         } else {
           final pairsLeft = _totalMatchingPairs - _foundMatchingPairs.length;
@@ -116,13 +133,12 @@ class CardMatchScreenState extends State<CardMatchScreen> {
       }
     }
   }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Card Matching Game'),
-        automaticallyImplyLeading: false, // Don't show back button
+        automaticallyImplyLeading: false,
       ),
       body: Center(
         child: Padding(
@@ -130,28 +146,42 @@ class CardMatchScreenState extends State<CardMatchScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.style, size: 80, color: Colors.blueAccent),
-              const SizedBox(height: 20),
-              const Text(
-                'Card Matching Game',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 20),
               Text(
                 'Pairs Found: ${_foundMatchingPairs.length} of $_totalMatchingPairs',
-                style: const TextStyle(fontSize: 20),
+                style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
-              const SizedBox(height: 20),
-               Text(
-                _status,
-                style: const TextStyle(fontSize: 18, color: Colors.white70),
-                textAlign: TextAlign.center,
+              const SizedBox(height: 30),
+              Container(
+                height: 250,
+                width: 250,
+                decoration: BoxDecoration(
+                  color: Colors.black26,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.white30, width: 2),
+                ),
+                child: _currentImagePath == null
+                    ? const Center(
+                  child: Text(
+                    "Scan a card to begin...",
+                    style: TextStyle(fontSize: 18, color: Colors.white54),
+                    textAlign: TextAlign.center,
+                  ),
+                )
+                    : ClipRRect(
+                  borderRadius: BorderRadius.circular(18),
+                  child: Image.asset(
+                    _currentImagePath!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return const Center(child: Icon(Icons.error, color: Colors.redAccent, size: 60));
+                    },
+                  ),
+                ),
               ),
-              const SizedBox(height: 40),
+              const SizedBox(height: 30),
               const Text(
                 'Double-tap on your glasses to scan a card\'s QR code.',
-                style: TextStyle(fontSize: 16),
+                style: TextStyle(fontSize: 16, color: Colors.white70),
                 textAlign: TextAlign.center,
               ),
             ],
@@ -160,4 +190,48 @@ class CardMatchScreenState extends State<CardMatchScreen> {
       ),
     );
   }
+
+  // @override
+  // Widget build(BuildContext context) {
+  //   return Scaffold(
+  //     appBar: AppBar(
+  //       title: const Text('Card Matching Game'),
+  //       automaticallyImplyLeading: false, // Don't show back button
+  //     ),
+  //     body: Center(
+  //       child: Padding(
+  //         padding: const EdgeInsets.all(24.0),
+  //         child: Column(
+  //           mainAxisAlignment: MainAxisAlignment.center,
+  //           children: [
+  //             const Icon(Icons.style, size: 80, color: Colors.blueAccent),
+  //             const SizedBox(height: 20),
+  //             const Text(
+  //               'Card Matching Game',
+  //               style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+  //               textAlign: TextAlign.center,
+  //             ),
+  //             const SizedBox(height: 20),
+  //             Text(
+  //               'Pairs Found: ${_foundMatchingPairs.length} of $_totalMatchingPairs',
+  //               style: const TextStyle(fontSize: 20),
+  //             ),
+  //             const SizedBox(height: 20),
+  //              Text(
+  //               _status,
+  //               style: const TextStyle(fontSize: 18, color: Colors.white70),
+  //               textAlign: TextAlign.center,
+  //             ),
+  //             const SizedBox(height: 40),
+  //             const Text(
+  //               'Double-tap on your glasses to scan a card\'s QR code.',
+  //               style: TextStyle(fontSize: 16),
+  //               textAlign: TextAlign.center,
+  //             ),
+  //           ],
+  //         ),
+  //       ),
+  //     ),
+  //   );
+  // }
 }

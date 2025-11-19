@@ -7,13 +7,13 @@ class InGameScreen extends StatelessWidget {
   /// The actual game widget (e.g., TapGameScreen) that will be run offstage.
   final Widget gameWidget;
   final String gameName;
-  final IconData gameIcon;
+  final String gameImagePath;
 
   const InGameScreen({
     Key? key,
     required this.gameWidget,
     required this.gameName,
-    required this.gameIcon,
+    required this.gameImagePath,
   }) : super(key: key);
 
   @override
@@ -39,14 +39,23 @@ class InGameScreen extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
-                  gameIcon, // Use the custom game icon
-                  size: 100,
-                  color: Colors.greenAccent,
+                Image.asset(
+                  gameImagePath,
+                  height: 200,
+                  width: 200,
+                  fit: BoxFit.contain,
+                  errorBuilder: (context, error, stackTrace) {
+                    // If the image fails to load, show a default icon
+                    return const Icon(
+                      Icons.image_not_supported,
+                      size: 100,
+                      color: Colors.white54,
+                    );
+                  },
                 ),
                 const SizedBox(height: 30),
                 const Text(
-                  "Look at your glasses to play",
+                  "Tap the side of the glasses \n to continue reading.",
                   style: TextStyle(color: Colors.white, fontSize: 22),
                 ),
               ],
