@@ -75,10 +75,8 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
   final GlobalKey<CardMatchScreenState> _cardMatchGameKey = GlobalKey<CardMatchScreenState>();
   bool _isCardMatchGameActive = false;
 
-  bool _isAutoExposure = true;
-
-  final sliderColor = Colors.green[700];
-  final sliderInactiveColor = Colors.grey.shade700;
+  // State for the waiting dialog
+  bool _isShowingWaitingDialog = false;
 
   @override
   Future<void> onTap(int taps) async {
@@ -134,12 +132,12 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
 
   final Map<String, TriviaQuestion> _triviaPuzzles = {
     'trivia': TriviaQuestion(
-      question: "What is 2 + 2?",
+      question: "What icon was not shown in the matching game?",
       options: [
-        "1 tap: Three",
-        "2 taps: Five",
-        "3 taps: Six",
-        "4 taps: Four"
+        "1 tap: A Robber",
+        "2 taps: Money",
+        "3 taps: A Lock",
+        "4 taps: A Safe"
       ],
       // correct answer "Four" is at index 3 of the options list
       // correct number of taps is index + 1. So, 3 + 1 = 4
@@ -184,11 +182,57 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
           scoreParts.add('_');
         }
       }
-      statusMessage = "Score: ${scoreParts.join(' ')}";
+      // statusMessage = "Score: ${scoreParts.join(' ')}";
+      statusMessage = "Find the next QR code\nDouble tap: take photo";
     }
 
     var msg = TxPlainText(text: statusMessage);
     await frame!.sendMessage(0x0a, msg.pack());
+
+        // Show the waiting dialog if it's the very start of the quest
+    if (_collectedAnswers.isEmpty && mounted && !_isShowingWaitingDialog) {
+      setState(() {
+        _isShowingWaitingDialog = true;
+      });
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (BuildContext context) {
+          return AlertDialog(
+            backgroundColor: const Color(0xFF212121),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+              side: const BorderSide(color: Colors.yellow, width: 2),
+            ),
+            title: const Text('YOUR MISSION BEGINS...',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: Colors.yellowAccent, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // STEP 1: Add your image to 'assets/images/image.png'
+                // STEP 2: Make sure to declare it in your pubspec.yaml file
+                Image.asset(
+                  'assets/images/robber.png',
+                  height: 100, // Adjust size as needed
+                  errorBuilder: (context, error, stackTrace) {
+                    // This shows a placeholder if the image fails to load
+                    return const Icon(Icons.qr_code_scanner, size: 80, color: Colors.greenAccent);
+                  },
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  "Scan the first QR code to get a piece of the vault code.",
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white, fontSize: 16),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+    }
   }
 
   @override
@@ -214,7 +258,7 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
 
     // 2. show the "Digit Found" message and wait
     _log.info("Game completed! Received digit: $gameResult");
-    await _sendTextToGlasses("Digit Found: $gameResult");
+    await _sendTextToGlasses("    Success!\n Digit Found: $gameResult");
     await Future.delayed(const Duration(seconds: 2)); // Give user time to read
 
     // 3. check if the entire quest is complete
@@ -231,6 +275,14 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
   /// Which in this case is just displaying
   FutureOr<void> process((Uint8List, ImageMetadata) photo) async {
     if (!mounted) return;
+
+    // As soon as a photo is processed, dismiss the waiting dialog
+    if (_isShowingWaitingDialog && mounted) {
+      setState(() {
+        _isShowingWaitingDialog = false;
+      });
+      Navigator.of(context).pop();
+    }
 
     var imageData = photo.$1;
     var meta = photo.$2;
@@ -272,13 +324,11 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
       if (qrContent != null && qrContent.startsWith('minigame:')) {
         // Set the active game flag BEFORE navigating
         final String gameName = qrContent.split(':')[1];
-        if (gameName == 'matching') {
-          setState(() => _isCardMatchGameActive = true);
-        } else if (gameName == 'tap_code') {
-          setState(() => _isTapGameActive = true);
-        } else if (gameName == 'trivia') {
-          setState(() => _isTriviaGameActive = true);
-        }
+        setState(() {
+          if (gameName == 'matching') _isCardMatchGameActive = true;
+          if (gameName == 'tap_code') _isTapGameActive = true;
+          if (gameName == 'trivia') _isTriviaGameActive = true;
+        });
 
         // save the QR code photo to our list immediately
         setState(() {
@@ -411,283 +461,7 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
               onPressed: () => Scaffold.of(context).openDrawer());
         }),
       ),
-      drawer: Drawer( // camera slide out sidebar
-        child: ListView(
-          padding: EdgeInsets.zero,
-          children: <Widget>[
-            const DrawerHeader(
-              decoration: BoxDecoration(
-                color: Colors.green,
-              ),
-              child: Text('Camera Settings',
-                style: TextStyle(color: Colors.white, fontSize: 24),
-              ),
-            ),
-            ListTile(
-              title: const Text('Quality'),
-              subtitle: Slider(
-                value: qualityIndex.toDouble(),
-                min: 0,
-                max: qualityValues.length - 1,
-                activeColor: sliderColor, // This sets the main color
-                inactiveColor: sliderInactiveColor,
-                divisions: qualityValues.length - 1,
-                label: qualityValues[qualityIndex],
-                onChanged: (value) {
-                  setState(() {
-                    qualityIndex = value.toInt();
-                  });
-                },
-              ),
-            ),
-            ListTile(
-              title: const Text('Resolution'),
-              subtitle: Slider(
-                value: resolution.toDouble(),
-                min: 256,
-                max: 720,
-                activeColor:sliderColor, // This sets the main color
-                inactiveColor: sliderInactiveColor,
-                divisions: (720 - 256) ~/ 16, // even numbers only
-                label: resolution.toString(),
-                onChanged: (value) {
-                  setState(() {
-                    resolution = value.toInt();
-                  });
-                },
-              ),
-            ),
-            ListTile(
-              title: const Text('Pan'),
-              subtitle: Slider(
-                value: pan.toDouble(),
-                min: -140,
-                max: 140,
-                activeColor:sliderColor, // This sets the main color
-                inactiveColor: sliderInactiveColor,
-                divisions: 280,
-                label: pan.toString(),
-                onChanged: (value) {
-                  setState(() {
-                    pan = value.toInt();
-                  });
-                },
-              ),
-            ),
-            SwitchListTile(
-              title: const Text('Auto Exposure/Gain', style: TextStyle(color: Colors.white)),
-              value: _isAutoExposure,
-              activeColor: sliderColor,
-              onChanged: (bool value) async {
-                setState(() {
-                  _isAutoExposure = value;
-                });
-              },
-              subtitle: Text(_isAutoExposure ? 'Auto' : 'Manual'),
-            ),
-            if (_isAutoExposure) ...[
-              // Widgets visible in Auto mode
-              ListTile(
-                title: const Text('Metering'),
-                subtitle: DropdownButton<int>(
-                  value: meteringIndex,
-                  onChanged: (int? newValue) async {
-                    setState(() {
-                      meteringIndex = newValue!;
-                    });
-                  },
-                  items: meteringValues
-                      .map<DropdownMenuItem<int>>((String value) {
-                    return DropdownMenuItem<int>(
-                      value: meteringValues.indexOf(value),
-                      child: Text(value),
-                    );
-                  }).toList(),
-                ),
-              ),
-              ListTile(
-                title: const Text('Exposure'),
-                subtitle: Slider(
-                  value: exposure,
-                  min: 0,
-                  max: 1,
-                  activeColor:sliderColor, // This sets the main color
-                  inactiveColor: sliderInactiveColor,
-                  divisions: 20,
-                  label: exposure.toString(),
-                  onChanged: (value) {
-                    setState(() {
-                      exposure = value;
-                    });
-                  },
-                ),
-              ),
-              ListTile(
-                title: const Text('Exposure Speed'),
-                subtitle: Slider(
-                  value: exposureSpeed,
-                  min: 0,
-                  max: 1,
-                  activeColor:sliderColor, // This sets the main color
-                  inactiveColor: sliderInactiveColor,
-                  divisions: 20,
-                  label: exposureSpeed.toString(),
-                  onChanged: (value) {
-                    setState(() {
-                      exposureSpeed = value;
-                    });
-                  },
-                ),
-              ),
-              ListTile(
-                title: const Text('Shutter Limit'),
-                subtitle: Slider(
-                  value: shutterLimit.toDouble(),
-                  min: 4,
-                  max: 16383,
-                  activeColor:sliderColor, // This sets the main color
-                  inactiveColor: sliderInactiveColor,
-                  divisions: 16,
-                  label: shutterLimit.toStringAsFixed(0),
-                  onChanged: (value) {
-                    setState(() {
-                      shutterLimit = value.toInt();
-                    });
-                  },
-                ),
-              ),
-              ListTile(
-                title: const Text('Analog Gain Limit'),
-                subtitle: Slider(
-                  value: analogGainLimit.toDouble(),
-                  min: 1,
-                  max: 248,
-                  activeColor:sliderColor, // This sets the main color
-                  inactiveColor: sliderInactiveColor,
-                  divisions: 16,
-                  label: analogGainLimit.toStringAsFixed(0),
-                  onChanged: (value) {
-                    setState(() {
-                      analogGainLimit = value.toInt();
-                    });
-                  },
-                ),
-              ),
-              ListTile(
-                title: const Text('White Balance Speed'),
-                subtitle: Slider(
-                  value: whiteBalanceSpeed,
-                  min: 0,
-                  max: 1,
-                  activeColor:sliderColor, // This sets the main color
-                  inactiveColor: sliderInactiveColor,
-                  divisions: 20,
-                  label: whiteBalanceSpeed.toString(),
-                  onChanged: (value) {
-                    setState(() {
-                      whiteBalanceSpeed = value;
-                    });
-                  },
-                ),
-              ),
-              ListTile(
-                title: const Text('RGB Gain Limit'),
-                subtitle: Slider(
-                  value: rgbGainLimit.toDouble(),
-                  min: 0,
-                  max: 1023,
-                  activeColor:sliderColor, // This sets the main color
-                  inactiveColor: sliderInactiveColor,
-                  divisions: 32,
-                  label: rgbGainLimit.toStringAsFixed(0),
-                  onChanged: (value) {
-                    setState(() {
-                      rgbGainLimit = value.toInt();
-                    });
-                  },
-                ),
-              ),
-            ] else ...[
-              // Widgets visible in Manual mode
-              ListTile(
-                title: const Text('Manual Shutter'),
-                subtitle: Slider(
-                  value: manualShutter.toDouble(),
-                  min: 4,
-                  max: 16383,
-                  divisions: 32,
-                  label: manualShutter.toStringAsFixed(0),
-                  onChanged: (value) {
-                    setState(() {
-                      manualShutter = value.toInt();
-                    });
-                  },
-                ),
-              ),
-              ListTile(
-                title: const Text('Manual Analog Gain'),
-                subtitle: Slider(
-                  value: manualAnalogGain.toDouble(),
-                  min: 1,
-                  max: 248,
-                  divisions: 50,
-                  label: manualAnalogGain.toStringAsFixed(0),
-                  onChanged: (value) {
-                    setState(() {
-                      manualAnalogGain = value.toInt();
-                    });
-                  },
-                ),
-              ),
-              ListTile(
-                title: const Text('Red Gain'),
-                subtitle: Slider(
-                  value: manualRedGain.toDouble(),
-                  min: 0,
-                  max: 1023,
-                  divisions: 50,
-                  label: manualRedGain.toStringAsFixed(0),
-                  onChanged: (value) {
-                    setState(() {
-                      manualRedGain = value.toInt();
-                    });
-                  },
-                ),
-              ),
-              ListTile(
-                title: const Text('Green Gain'),
-                subtitle: Slider(
-                  value: manualGreenGain.toDouble(),
-                  min: 0,
-                  max: 1023,
-                  divisions: 50,
-                  label: manualGreenGain.toStringAsFixed(0),
-                  onChanged: (value) {
-                    setState(() {
-                      manualGreenGain = value.toInt();
-                    });
-                  },
-                ),
-              ),
-              ListTile(
-                title: const Text('Blue Gain'),
-                subtitle: Slider(
-                  value: manualBlueGain.toDouble(),
-                  min: 0,
-                  max: 1023,
-                  divisions: 50,
-                  label: manualBlueGain.toStringAsFixed(0),
-                  onChanged: (value) {
-                    setState(() {
-                      manualBlueGain = value.toInt();
-                    });
-                  },
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
+      drawer: getCameraDrawer(),
       onDrawerChanged: (isOpened) {
         if (!isOpened) {
           sendExposureSettings();
