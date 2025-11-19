@@ -75,6 +75,11 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
   final GlobalKey<CardMatchScreenState> _cardMatchGameKey = GlobalKey<CardMatchScreenState>();
   bool _isCardMatchGameActive = false;
 
+  bool _isAutoExposure = true;
+
+  final sliderColor = Colors.green[700];
+  final sliderInactiveColor = Colors.grey.shade700;
+
   @override
   Future<void> onTap(int taps) async {
     // check if the tap game is active. If it is, forward the tap and stop.
@@ -172,7 +177,7 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
     } else {
       // Build the score string: "Score: 3 5 _ _"
       List<String> scoreParts = [];
-      for (int i = 0; i < 5; i++) { // Assuming a total of 5 digits to collect
+      for (int i = 0; i < 4; i++) { // Assuming a total of 5 digits to collect
         if (i < _collectedAnswers.length) {
           scoreParts.add(_collectedAnswers[i].toString());
         } else {
@@ -388,8 +393,17 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFF212121), // Dark grey background
       appBar: AppBar(
-        title: const Text("Game Quest"),
+        backgroundColor: Colors.black,
+        title: const Text(
+          "BANK ROBBERY",
+          style: TextStyle(
+            color: Colors.yellowAccent,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 2,
+          ),
+        ),
         actions: [getBatteryWidget()],
         leading: Builder(builder: (context) {
           return IconButton(
@@ -397,7 +411,283 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
               onPressed: () => Scaffold.of(context).openDrawer());
         }),
       ),
-      drawer: getCameraDrawer(),
+      drawer: Drawer( // camera slide out sidebar
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: <Widget>[
+            const DrawerHeader(
+              decoration: BoxDecoration(
+                color: Colors.green,
+              ),
+              child: Text('Camera Settings',
+                style: TextStyle(color: Colors.white, fontSize: 24),
+              ),
+            ),
+            ListTile(
+              title: const Text('Quality'),
+              subtitle: Slider(
+                value: qualityIndex.toDouble(),
+                min: 0,
+                max: qualityValues.length - 1,
+                activeColor: sliderColor, // This sets the main color
+                inactiveColor: sliderInactiveColor,
+                divisions: qualityValues.length - 1,
+                label: qualityValues[qualityIndex],
+                onChanged: (value) {
+                  setState(() {
+                    qualityIndex = value.toInt();
+                  });
+                },
+              ),
+            ),
+            ListTile(
+              title: const Text('Resolution'),
+              subtitle: Slider(
+                value: resolution.toDouble(),
+                min: 256,
+                max: 720,
+                activeColor:sliderColor, // This sets the main color
+                inactiveColor: sliderInactiveColor,
+                divisions: (720 - 256) ~/ 16, // even numbers only
+                label: resolution.toString(),
+                onChanged: (value) {
+                  setState(() {
+                    resolution = value.toInt();
+                  });
+                },
+              ),
+            ),
+            ListTile(
+              title: const Text('Pan'),
+              subtitle: Slider(
+                value: pan.toDouble(),
+                min: -140,
+                max: 140,
+                activeColor:sliderColor, // This sets the main color
+                inactiveColor: sliderInactiveColor,
+                divisions: 280,
+                label: pan.toString(),
+                onChanged: (value) {
+                  setState(() {
+                    pan = value.toInt();
+                  });
+                },
+              ),
+            ),
+            SwitchListTile(
+              title: const Text('Auto Exposure/Gain', style: TextStyle(color: Colors.white)),
+              value: _isAutoExposure,
+              activeColor: sliderColor,
+              onChanged: (bool value) async {
+                setState(() {
+                  _isAutoExposure = value;
+                });
+              },
+              subtitle: Text(_isAutoExposure ? 'Auto' : 'Manual'),
+            ),
+            if (_isAutoExposure) ...[
+              // Widgets visible in Auto mode
+              ListTile(
+                title: const Text('Metering'),
+                subtitle: DropdownButton<int>(
+                  value: meteringIndex,
+                  onChanged: (int? newValue) async {
+                    setState(() {
+                      meteringIndex = newValue!;
+                    });
+                  },
+                  items: meteringValues
+                      .map<DropdownMenuItem<int>>((String value) {
+                    return DropdownMenuItem<int>(
+                      value: meteringValues.indexOf(value),
+                      child: Text(value),
+                    );
+                  }).toList(),
+                ),
+              ),
+              ListTile(
+                title: const Text('Exposure'),
+                subtitle: Slider(
+                  value: exposure,
+                  min: 0,
+                  max: 1,
+                  activeColor:sliderColor, // This sets the main color
+                  inactiveColor: sliderInactiveColor,
+                  divisions: 20,
+                  label: exposure.toString(),
+                  onChanged: (value) {
+                    setState(() {
+                      exposure = value;
+                    });
+                  },
+                ),
+              ),
+              ListTile(
+                title: const Text('Exposure Speed'),
+                subtitle: Slider(
+                  value: exposureSpeed,
+                  min: 0,
+                  max: 1,
+                  activeColor:sliderColor, // This sets the main color
+                  inactiveColor: sliderInactiveColor,
+                  divisions: 20,
+                  label: exposureSpeed.toString(),
+                  onChanged: (value) {
+                    setState(() {
+                      exposureSpeed = value;
+                    });
+                  },
+                ),
+              ),
+              ListTile(
+                title: const Text('Shutter Limit'),
+                subtitle: Slider(
+                  value: shutterLimit.toDouble(),
+                  min: 4,
+                  max: 16383,
+                  activeColor:sliderColor, // This sets the main color
+                  inactiveColor: sliderInactiveColor,
+                  divisions: 16,
+                  label: shutterLimit.toStringAsFixed(0),
+                  onChanged: (value) {
+                    setState(() {
+                      shutterLimit = value.toInt();
+                    });
+                  },
+                ),
+              ),
+              ListTile(
+                title: const Text('Analog Gain Limit'),
+                subtitle: Slider(
+                  value: analogGainLimit.toDouble(),
+                  min: 1,
+                  max: 248,
+                  activeColor:sliderColor, // This sets the main color
+                  inactiveColor: sliderInactiveColor,
+                  divisions: 16,
+                  label: analogGainLimit.toStringAsFixed(0),
+                  onChanged: (value) {
+                    setState(() {
+                      analogGainLimit = value.toInt();
+                    });
+                  },
+                ),
+              ),
+              ListTile(
+                title: const Text('White Balance Speed'),
+                subtitle: Slider(
+                  value: whiteBalanceSpeed,
+                  min: 0,
+                  max: 1,
+                  activeColor:sliderColor, // This sets the main color
+                  inactiveColor: sliderInactiveColor,
+                  divisions: 20,
+                  label: whiteBalanceSpeed.toString(),
+                  onChanged: (value) {
+                    setState(() {
+                      whiteBalanceSpeed = value;
+                    });
+                  },
+                ),
+              ),
+              ListTile(
+                title: const Text('RGB Gain Limit'),
+                subtitle: Slider(
+                  value: rgbGainLimit.toDouble(),
+                  min: 0,
+                  max: 1023,
+                  activeColor:sliderColor, // This sets the main color
+                  inactiveColor: sliderInactiveColor,
+                  divisions: 32,
+                  label: rgbGainLimit.toStringAsFixed(0),
+                  onChanged: (value) {
+                    setState(() {
+                      rgbGainLimit = value.toInt();
+                    });
+                  },
+                ),
+              ),
+            ] else ...[
+              // Widgets visible in Manual mode
+              ListTile(
+                title: const Text('Manual Shutter'),
+                subtitle: Slider(
+                  value: manualShutter.toDouble(),
+                  min: 4,
+                  max: 16383,
+                  divisions: 32,
+                  label: manualShutter.toStringAsFixed(0),
+                  onChanged: (value) {
+                    setState(() {
+                      manualShutter = value.toInt();
+                    });
+                  },
+                ),
+              ),
+              ListTile(
+                title: const Text('Manual Analog Gain'),
+                subtitle: Slider(
+                  value: manualAnalogGain.toDouble(),
+                  min: 1,
+                  max: 248,
+                  divisions: 50,
+                  label: manualAnalogGain.toStringAsFixed(0),
+                  onChanged: (value) {
+                    setState(() {
+                      manualAnalogGain = value.toInt();
+                    });
+                  },
+                ),
+              ),
+              ListTile(
+                title: const Text('Red Gain'),
+                subtitle: Slider(
+                  value: manualRedGain.toDouble(),
+                  min: 0,
+                  max: 1023,
+                  divisions: 50,
+                  label: manualRedGain.toStringAsFixed(0),
+                  onChanged: (value) {
+                    setState(() {
+                      manualRedGain = value.toInt();
+                    });
+                  },
+                ),
+              ),
+              ListTile(
+                title: const Text('Green Gain'),
+                subtitle: Slider(
+                  value: manualGreenGain.toDouble(),
+                  min: 0,
+                  max: 1023,
+                  divisions: 50,
+                  label: manualGreenGain.toStringAsFixed(0),
+                  onChanged: (value) {
+                    setState(() {
+                      manualGreenGain = value.toInt();
+                    });
+                  },
+                ),
+              ),
+              ListTile(
+                title: const Text('Blue Gain'),
+                subtitle: Slider(
+                  value: manualBlueGain.toDouble(),
+                  min: 0,
+                  max: 1023,
+                  divisions: 50,
+                  label: manualBlueGain.toStringAsFixed(0),
+                  onChanged: (value) {
+                    setState(() {
+                      manualBlueGain = value.toInt();
+                    });
+                  },
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
       onDrawerChanged: (isOpened) {
         if (!isOpened) {
           sendExposureSettings();
@@ -408,21 +698,33 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
         children: [
           // Widget to show collected digits at the top
           Padding(
-            padding: const EdgeInsets.all(16.0),
+            padding: const EdgeInsets.all(24.0),
             child: Column(
               children: [
-                const Text("Collected Digits:", style: TextStyle(fontSize: 20)),
+                const Text(
+                  "VAULT CODE:",
+                  style: TextStyle(
+                    fontSize: 22,
+                    color: Colors.greenAccent,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
                 Text(
                   _collectedAnswers.isEmpty
-                      ? "---"
-                      : _collectedAnswers.join(' - '),
+                      ? "- - -"
+                      : _collectedAnswers.join(' '),
                   style: const TextStyle(
-                      fontSize: 36, fontWeight: FontWeight.bold),
+                      fontSize: 48,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.yellow,
+                    fontFamily: 'monospace',
+                  ) ,
                 ),
               ],
             ),
           ),
-          const Divider(),
+          Divider(color: Colors.greenAccent.withOpacity(0.5), thickness: 1),
           // The list of photos taken
           Expanded(
             child: ListView.separated(
