@@ -17,11 +17,11 @@ class TapGameScreenState extends State<TapGameScreen> {
     super.initState();
     // this code runs once when the widget is first built
     // set the initial text on the glasses
-    widget.sendTextToGlasses('Waiting for taps...\n    - - - -'); // first thing shown when
+    widget.sendTextToGlasses('Waiting for taps...\n     - - -'); // first thing shown when
   }
 
   // --- Game Logic State ---
-  final List<int> _correctSequence = [2, 3, 1, 4];
+  final List<int> _correctSequence = [2, 1, 3];
   final int _gameResultDigit = 5; // what's returned back to main
 
   List<int> _userSequence = [];
@@ -63,7 +63,7 @@ class TapGameScreenState extends State<TapGameScreen> {
     // Check for an incorrect tap.
     for (int i = 0; i < _userSequence.length; i++) {
       if (_userSequence[i] != _correctSequence[i]) {
-        _feedbackMessage = 'Incorrect! Sequence reset.';
+        // _feedbackMessage = 'Incorrect! Sequence reset.';
         _userSequence = []; // reset the sequence.
 
         widget.sendTextToGlasses('Incorrect!');
@@ -71,8 +71,8 @@ class TapGameScreenState extends State<TapGameScreen> {
         // after showing "Incorrect", reset the message back after 2 seconds.
         _resetFeedbackTimer = Timer(const Duration(seconds: 2), () {
           setState(() {
-            _feedbackMessage = 'Waiting for taps...';
-            widget.sendTextToGlasses('Waiting for taps...');
+            // _feedbackMessage = 'Waiting for taps...';
+            widget.sendTextToGlasses('Waiting for taps...\n     - - -');
           });
         });
         return;
@@ -82,7 +82,7 @@ class TapGameScreenState extends State<TapGameScreen> {
     // we get here = sequence is correct so far, send progress to user
     widget.sendTextToGlasses(glassesStatus);
 
-    _feedbackMessage = 'Sequence: ${_userSequence.join(" - ")}';
+    // _feedbackMessage = 'Sequence: ${_userSequence.join(" - ")}';
 
     // Check for successful completion.
     if (_userSequence.length == _correctSequence.length) {
@@ -117,26 +117,39 @@ class TapGameScreenState extends State<TapGameScreen> {
       body: Container(
         color: _isComplete ? Colors.green[900] : Colors.blueGrey[800],
         width: double.infinity,
-        // ... The rest of the build method is identical to before ...
-        child: Column(
+        child: _isComplete
+        // --- UI When Game is Complete ---
+            ? const Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.lock_open, size: 150, color: Colors.white),
+            SizedBox(height: 20),
+            Text('Unlocked!', style: TextStyle(fontSize: 32, color: Colors.white, fontWeight: FontWeight.bold)),
+          ],
+        )
+        // --- UI While Game is in Progress ---
+            : Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Icon(
-              _isComplete ? Icons.lock_open : Icons.lock_outline,
-              size: 100,
-              color: Colors.white,
+            // Placeholder for your image
+            Image.asset(
+              'assets/images/lock.png', // Remember to add this to pubspec.yaml
+              height: 120,
+              errorBuilder: (context, error, stackTrace) {
+                return const Icon(Icons.touch_app, size: 120, color: Colors.white70);
+              },
             ),
-            const SizedBox(height: 40),
-            Text(
-              _userSequence.isEmpty ? '- - - -' : _userSequence.join(' - '),
-              style: const TextStyle(fontSize: 40, fontWeight: FontWeight.bold, letterSpacing: 8.0),
+            const SizedBox(height: 30),
+            const Text(
+              "Game in Progress",
+              style: TextStyle(fontSize: 28, color: Colors.white, fontWeight: FontWeight.bold),
             ),
-            const SizedBox(height: 20),
-            Text(
-              _feedbackMessage,
+            const SizedBox(height: 10),
+            const Text(
+              "Use your glasses to input the tap code.",
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 22, color: Colors.white70),
+              style: TextStyle(fontSize: 18, color: Colors.white70),
             ),
           ],
         ),

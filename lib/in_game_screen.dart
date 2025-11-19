@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+// not currently being used
 
 /// A generic screen that displays a themed "Game in Progress" message
 /// with a custom title and icon, while holding the actual game logic offstage.

@@ -132,12 +132,12 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
 
   final Map<String, TriviaQuestion> _triviaPuzzles = {
     'trivia': TriviaQuestion(
-      question: "What icon was not shown in the matching game?",
+      question: "What icon was not shown in \n the matching game?",
       options: [
-        "1 tap: A Robber",
-        "2 taps: Money",
-        "3 taps: A Lock",
-        "4 taps: A Safe"
+        "    1 tap: A Robber",
+        "    2 taps: Cash",
+        "    3 taps: Lock",
+        "    4 taps: Coins"
       ],
       // correct answer "Four" is at index 3 of the options list
       // correct number of taps is index + 1. So, 3 + 1 = 4
@@ -249,25 +249,24 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
 
 
   Future<void> _handleGameCompletion(int gameResult) async {
-    if (!mounted) return;
+    if (!mounted || _collectedAnswers.length >= 3) return;
 
     // 1. add the digit to collection
     setState(() {
       _collectedAnswers.add(gameResult);
     });
 
-    // 2. show the "Digit Found" message and wait
-    _log.info("Game completed! Received digit: $gameResult");
-    await _sendTextToGlasses("    Success!\n Digit Found: $gameResult");
-    await Future.delayed(const Duration(seconds: 2)); // Give user time to read
-
     // 3. check if the entire quest is complete
-    if (_collectedAnswers.length >= 5) {
-      _log.info("Quest complete! Digits: $_collectedAnswers");
+    if (_collectedAnswers.length == 3) {
+      _log.info("Vault code complete! Digits: $_collectedAnswers");
+      await _sendTextToGlasses('  Congratulations, \nyou found the last digit, \ntry cracking the lock!');
+      await Future.delayed(const Duration(seconds: 5)); // A longer delay for the final message
+    } else {
 
       // show the "Quest Complete" message and wait
-      await _sendTextToGlasses('Quest Complete!');
-      await Future.delayed(const Duration(seconds: 3)); // A longer delay for the final message
+      _log.info("Game completed! Received digit: $gameResult");
+      await _sendTextToGlasses("     Success!\n Digit Found: $gameResult");
+      await Future.delayed(const Duration(seconds: 2)); // Give user time to read
     }
   }
 

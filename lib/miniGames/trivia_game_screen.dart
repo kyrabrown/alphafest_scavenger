@@ -24,6 +24,7 @@ class TriviaGameScreen extends StatefulWidget {
 class TriviaGameScreenState extends State<TriviaGameScreen> {
   String _phoneFeedback = "Waiting for your answer...";
   bool _answered = false;
+  bool _isCorrect = false;
 
   @override
   void initState() {
@@ -50,15 +51,17 @@ class TriviaGameScreenState extends State<TriviaGameScreen> {
 
     setState(() {
       _answered = true; // lock in the answer
+
     });
 
     // check if the number of taps matches the correct answer
     if (tapCount == widget.question.correctAnswerTaps) {
       // CORRECT ANSWER
       setState(() {
-        _phoneFeedback = "Correct! The answer was ${widget.question.correctAnswerTaps}.";
+        _isCorrect = true;
+        _phoneFeedback = "Correct!";
       });
-      widget.sendTextToGlasses("Correct!");
+      widget.sendTextToGlasses("      Correct! \nThe answer was ${widget.question.correctAnswerTaps}.");
 
       // wait a moment, then pop the screen with the result (the number of taps)
       Future.delayed(const Duration(seconds: 2), () {
@@ -69,7 +72,7 @@ class TriviaGameScreenState extends State<TriviaGameScreen> {
     } else {
       // WRONG ANSWER
       setState(() {
-        _phoneFeedback = "Incorrect. The right answer was ${widget.question.correctAnswerTaps} taps.";
+        _phoneFeedback = "Incorrect";
       });
       widget.sendTextToGlasses("Incorrect!");
 
@@ -84,40 +87,205 @@ class TriviaGameScreenState extends State<TriviaGameScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Trivia Challenge'),
-        backgroundColor: Colors.teal,
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(20.0),
+    // Determine background color and body widget based on the game state
+    Color backgroundColor;
+    Widget bodyWidget;
+
+    if (!_answered) {
+      // --- UI While Game is in Progress ---
+      backgroundColor = const Color(0xFF212121); // Themed background
+      bodyWidget = const Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            "Game in Progress",
+            style: TextStyle(fontSize: 28, color: Colors.white, fontWeight: FontWeight.bold),
+          ),
+          SizedBox(height: 10),
+          Text(
+            "Check your glasses for the question.",
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 18, color: Colors.white70),
+          ),
+          SizedBox(height: 50),
+          Icon(Icons.touch_app, size: 40, color: Colors.grey),
+          SizedBox(height: 10),
+          Text(
+            "Waiting for your answer...",
+            style: TextStyle(fontSize: 22, fontStyle: FontStyle.italic, color: Colors.white70),
+            textAlign: TextAlign.center,
+          ),
+        ],
+      );
+    } else {
+      // --- UI After Answering ---
+      backgroundColor = _isCorrect ? Colors.green[900]! : Colors.red[900]!;
+
+      if (_isCorrect) {
+        // --- UI For a CORRECT Answ.er ---
+        bodyWidget = Padding(
+          padding: const EdgeInsets.only(top: 30.0, bottom: 20.0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                widget.question.question,
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                textAlign: TextAlign.center,
+              const Icon(
+                Icons.check_circle_outline,
+                size: 80,
+                color: Colors.white,
               ),
-              const SizedBox(height: 30),
-              // Display the options on the phone
-              ...widget.question.options.map((option) => Text(
-                option,
-                style: const TextStyle(fontSize: 20),
-              )),
-              const SizedBox(height: 50),
-              const Icon(Icons.touch_app, size: 40, color: Colors.grey),
-              const SizedBox(height: 10),
-              Text(
-                _phoneFeedback,
-                style: const TextStyle(fontSize: 22, fontStyle: FontStyle.italic),
-                textAlign: TextAlign.center,
+              const SizedBox(height: 15),
+              const Text(
+                "Correct!",
+                style: TextStyle(
+                  fontSize: 32,
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 25),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                  child: GridView.count(
+                    crossAxisCount: 2, // 2 columns
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    children: List.generate(4, (index) {
+
+                      final List<String> imageNames = [
+                        'robber.png',    // Top-left
+                        'money.png',     // Top-right
+                        'lock.png',      // Bottom-left
+                        'coins.png'      // Bottom-right
+                      ];
+
+                      // Make sure to create and add these assets to your pubspec.yaml
+                      final imagePath = 'assets/images/${imageNames[index]}';
+                      return ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.asset(
+                          imagePath,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              color: Colors.black26,
+                              child: const Center(child: Icon(Icons.image_not_supported, color: Colors.white54)),
+                            );
+                          },
+                        ),
+                      );
+                    }),
+                  ),
+                ),
               ),
             ],
           ),
-        ),
+        );
+      } else {
+        // --- UI For an INCORRECT Answer ---
+        bodyWidget = Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.cancel_outlined,
+              size: 100,
+              color: Colors.white,
+            ),
+            const SizedBox(height: 20),
+            Text(
+              _phoneFeedback, // "Incorrect"
+              style: const TextStyle(
+                fontSize: 32,
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        );
+      }
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Trivia Challenge'),
+        automaticallyImplyLeading: false,
+        backgroundColor: Colors.black, // Themed AppBar
+      ),
+      backgroundColor: backgroundColor,
+      body: Center(
+        child: bodyWidget,
       ),
     );
   }
+
+  // @override
+  // Widget build(BuildContext context) {
+  //   // Determine background color and body widget based on the game state
+  //   Color backgroundColor;
+  //   Widget bodyWidget;
+  //
+  //   if (!_answered) {
+  //     // --- UI While Game is in Progress ---
+  //     backgroundColor = const Color(0xFF212121); // Themed background
+  //     bodyWidget = const Column(
+  //       mainAxisAlignment: MainAxisAlignment.center,
+  //       children: [
+  //         Text(
+  //           "Game in Progress",
+  //           style: TextStyle(fontSize: 28, color: Colors.white, fontWeight: FontWeight.bold),
+  //         ),
+  //         SizedBox(height: 10),
+  //         Text(
+  //           "Check your glasses for the question.",
+  //           textAlign: TextAlign.center,
+  //           style: TextStyle(fontSize: 18, color: Colors.white70),
+  //         ),
+  //         SizedBox(height: 50),
+  //         Icon(Icons.touch_app, size: 40, color: Colors.grey),
+  //         SizedBox(height: 10),
+  //         Text(
+  //           "Waiting for your answer...",
+  //           style: TextStyle(fontSize: 22, fontStyle: FontStyle.italic, color: Colors.white70),
+  //           textAlign: TextAlign.center,
+  //         ),
+  //       ],
+  //     );
+  //   } else {
+  //     // --- UI After Answering ---
+  //     backgroundColor = _isCorrect ? Colors.green[900]! : Colors.red[900]!;
+  //     bodyWidget = Column(
+  //       mainAxisAlignment: MainAxisAlignment.center,
+  //       children: [
+  //         Icon(
+  //           _isCorrect ? Icons.check_circle_outline : Icons.cancel_outlined,
+  //           size: 100,
+  //           color: Colors.white,
+  //         ),
+  //         const SizedBox(height: 20),
+  //         Text(
+  //           _phoneFeedback, // "Correct!" or "Incorrect"
+  //           style: const TextStyle(
+  //             fontSize: 32,
+  //             color: Colors.white,
+  //             fontWeight: FontWeight.bold,
+  //           ),
+  //         ),
+  //       ],
+  //     );
+  //   }
+  //   return Scaffold(
+  //     appBar: AppBar(
+  //       title: const Text('Trivia Challenge'),
+  //       automaticallyImplyLeading: false,
+  //       backgroundColor: Colors.black, // Themed AppBar
+  //     ),
+  //     backgroundColor: backgroundColor,
+  //     body: Center(
+  //       child: Padding(
+  //         padding: const EdgeInsets.all(20.0),
+  //         child: bodyWidget,
+  //       ),
+  //     ),
+  //   );
+  // }
 }
