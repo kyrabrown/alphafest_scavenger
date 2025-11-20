@@ -1,4 +1,3 @@
-
 import 'dart:async';
 import 'package:flutter/material.dart';
 
@@ -29,11 +28,10 @@ class CardMatchScreenState extends State<CardMatchScreen> {
   final Map<String, String> _cardImageMap = {
     'money': 'assets/images/money.png',
     'coins': 'assets/images/coins.png',
-    'lock': 'assets/images/lock.png',
+    // 'safe': 'assets/images/safe.png',
+    'robber': 'assets/images/robber.png',
     // Add other pairs here, e.g., 'jewel': 'assets/images/jewel.png'
   };
-
-  String _status = "Scan a card to start";
 
   @override
   void initState() {
@@ -67,24 +65,18 @@ class CardMatchScreenState extends State<CardMatchScreen> {
       await widget.sendTextToGlasses("Pair already found!");
       _lastScannedMatchingCard = null; // Reset to avoid getting stuck
       setState(() {
-        _status = "You already found the '$cardIdentifier' pair. Scan another card.";
+        _currentImagePath = null; // Clear image if pair is already found
       });
       return;
     }
 
     if (_lastScannedMatchingCard == null) { // this is the first card to scan for the game
       _lastScannedMatchingCard = qrContent;
-      if (isInitialScan) {
-        await widget.sendTextToGlasses("       Game started! \nScan another card \nto find a match.");
-         setState(() {
-          _status = "Game started!\nCard 1: $cardIdentifier\nScan another card \nto find a match.";
-        });
-      } else {
-        await widget.sendTextToGlasses("Card 1 scanned. Scan another for a match.");
-        setState(() {
-          _status = "Card 1: $cardIdentifier\nScan another card to find a match.";
-        });
-      }
+      setState(() {
+        _currentImagePath = _cardImageMap[cardIdentifier];
+      });
+      await widget.sendTextToGlasses("Card scanned. Find its match.");
+
     } else { // already scanned one card...
       final lastParts = _lastScannedMatchingCard!.split(':');
       final lastCardId = lastParts[2];
@@ -93,9 +85,12 @@ class CardMatchScreenState extends State<CardMatchScreen> {
 
       // make sure didn't scan the same card again
       if (lastCardIdentifier == cardIdentifier && _lastScannedMatchingCard != qrContent) {
-        // correct match - yay!
+        // --- CORRECT MATCH --- 
         _foundMatchingPairs.add(cardIdentifier);
         _lastScannedMatchingCard = null; // Reset for the next pair
+        setState(() {
+          _currentImagePath = null; // Clear the image after a match
+        });
 
         await widget.sendTextToGlasses("Congrats! You found a match!");
         await Future.delayed(const Duration(seconds: 2));
@@ -109,31 +104,27 @@ class CardMatchScreenState extends State<CardMatchScreen> {
           await Future.delayed(const Duration(seconds: 4)); // Give the user time to read it
 
           if (mounted) {
-            Navigator.of(context).pop(); // Return digit '3', or tapcode
+            Navigator.of(context).pop(); // Pop without a value
           }
         } else {
           final pairsLeft = _totalMatchingPairs - _foundMatchingPairs.length;
           await widget.sendTextToGlasses("$pairsLeft pairs left");
-           setState(() {
-            _status = "Match found! '$cardIdentifier'.\n$pairsLeft pair(s) left to find.";
-          });
         }
       } else if (_lastScannedMatchingCard == qrContent) { // scanned same card
         await widget.sendTextToGlasses("Scan a different card");
-         setState(() {
-          _status = "You scanned the same card twice. Scan a different one.";
-        });
+
       } else {
-        // Not a match :(
+        // --- NOT A MATCH --- 
         _lastScannedMatchingCard = qrContent; // The new card becomes the first card
-        await widget.sendTextToGlasses("Not a match. Try again.");
-         setState(() {
-          _status = "Not a match. Your new card to match is now '$cardIdentifier'.";
+        setState(() {
+          _currentImagePath = _cardImageMap[cardIdentifier]; // Update image to the new card
         });
+        await widget.sendTextToGlasses("Not a match. Try again.");
       }
     }
   }
-  @override
+
+ @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
@@ -161,22 +152,22 @@ class CardMatchScreenState extends State<CardMatchScreen> {
                 ),
                 child: _currentImagePath == null
                     ? const Center(
-                  child: Text(
-                    "Scan a card to begin...",
-                    style: TextStyle(fontSize: 18, color: Colors.white54),
-                    textAlign: TextAlign.center,
-                  ),
-                )
+                        child: Text(
+                          "Scan a card to begin...",
+                          style: TextStyle(fontSize: 18, color: Colors.white54),
+                          textAlign: TextAlign.center,
+                        ),
+                      )
                     : ClipRRect(
-                  borderRadius: BorderRadius.circular(18),
-                  child: Image.asset(
-                    _currentImagePath!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) {
-                      return const Center(child: Icon(Icons.error, color: Colors.redAccent, size: 60));
-                    },
-                  ),
-                ),
+                        borderRadius: BorderRadius.circular(18),
+                        child: Image.asset(
+                          _currentImagePath!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return const Center(child: Icon(Icons.error, color: Colors.redAccent, size: 60));
+                          },
+                        ),
+                      ),
               ),
               const SizedBox(height: 30),
               const Text(
@@ -190,48 +181,4 @@ class CardMatchScreenState extends State<CardMatchScreen> {
       ),
     );
   }
-
-  // @override
-  // Widget build(BuildContext context) {
-  //   return Scaffold(
-  //     appBar: AppBar(
-  //       title: const Text('Card Matching Game'),
-  //       automaticallyImplyLeading: false, // Don't show back button
-  //     ),
-  //     body: Center(
-  //       child: Padding(
-  //         padding: const EdgeInsets.all(24.0),
-  //         child: Column(
-  //           mainAxisAlignment: MainAxisAlignment.center,
-  //           children: [
-  //             const Icon(Icons.style, size: 80, color: Colors.blueAccent),
-  //             const SizedBox(height: 20),
-  //             const Text(
-  //               'Card Matching Game',
-  //               style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-  //               textAlign: TextAlign.center,
-  //             ),
-  //             const SizedBox(height: 20),
-  //             Text(
-  //               'Pairs Found: ${_foundMatchingPairs.length} of $_totalMatchingPairs',
-  //               style: const TextStyle(fontSize: 20),
-  //             ),
-  //             const SizedBox(height: 20),
-  //              Text(
-  //               _status,
-  //               style: const TextStyle(fontSize: 18, color: Colors.white70),
-  //               textAlign: TextAlign.center,
-  //             ),
-  //             const SizedBox(height: 40),
-  //             const Text(
-  //               'Double-tap on your glasses to scan a card\'s QR code.',
-  //               style: TextStyle(fontSize: 16),
-  //               textAlign: TextAlign.center,
-  //             ),
-  //           ],
-  //         ),
-  //       ),
-  //     ),
-  //   );
-  // }
 }
