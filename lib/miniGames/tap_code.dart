@@ -22,7 +22,7 @@ class TapGameScreenState extends State<TapGameScreen> {
 
   // --- Game Logic State ---
   final List<int> _correctSequence = [2, 1, 3];
-  final int _gameResultDigit = 4; // what's returned back to main
+  final int _gameResultDigit = 4; // what's returned back to main - SHOULD THIS BE 3 INSTEAD OF 4
 
   List<int> _userSequence = [];
   String _feedbackMessage = '- - - -';
@@ -111,7 +111,7 @@ class TapGameScreenState extends State<TapGameScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tap Code Challenge'),
+        title: const Text('Digital Password Challenge'),
         automaticallyImplyLeading: false,
       ),
       body: Container(
@@ -147,7 +147,7 @@ class TapGameScreenState extends State<TapGameScreen> {
             ),
             const SizedBox(height: 10),
             const Text(
-              "Use your glasses to input the tap code.",
+              "Use your glasses to input the digital password.",
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 18, color: Colors.white70),
             ),

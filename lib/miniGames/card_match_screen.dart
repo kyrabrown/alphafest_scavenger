@@ -97,10 +97,10 @@ class CardMatchScreenState extends State<CardMatchScreen> {
 
         if (_foundMatchingPairs.length == _totalMatchingPairs) { // matched all cards!!
           await widget.sendTextToGlasses("You matched all cards!");
-          await Future.delayed(const Duration(seconds: 1));
+          await Future.delayed(const Duration(seconds: 3));
 
           // Display the code for the next game on the glasses
-          await widget.sendTextToGlasses("The tap code is: 2-1-3");
+          await widget.sendTextToGlasses("The digital password is: 2-1-3");
           await Future.delayed(const Duration(seconds: 4)); // Give the user time to read it
 
           if (mounted) {
@@ -111,7 +111,7 @@ class CardMatchScreenState extends State<CardMatchScreen> {
           await widget.sendTextToGlasses("$pairsLeft pairs left");
         }
       } else if (_lastScannedMatchingCard == qrContent) { // scanned same card
-        await widget.sendTextToGlasses("Scan a different card");
+        await widget.sendTextToGlasses("Card already scanned.");
 
       } else {
         // --- NOT A MATCH --- 

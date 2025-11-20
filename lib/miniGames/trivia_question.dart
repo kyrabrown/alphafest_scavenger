@@ -2,7 +2,7 @@
 
 class TriviaQuestion {
   final String question;
-  final List<String> options; // ex. ["1. Four", "2. Three", "3. Five", "4. Two"]
+  final List<String> options; // ex. ["1. Robber", "2. Cash", "3. Lock"]
   final int correctAnswerIndex; // index of the correct answer in the options list
 
   TriviaQuestion({

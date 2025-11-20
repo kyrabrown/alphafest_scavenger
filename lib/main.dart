@@ -147,18 +147,17 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
     'trivia': TriviaQuestion(
       question: "What icon was not shown in \n the matching game?",
       options: [
-        "    1 tap: A Robber",
+        "    1 tap: Robber",
         "    2 taps: Cash",
         "    3 taps: Lock",
-        "    4 taps: Coins"
       ],
-      // correct answer "Four" is at index 3 of the options list
-      // correct number of taps is index + 1. So, 3 + 1 = 4
-      // digit returned will be 4
+      // correct answer "Lock" is at index 2 of the options list
+      // correct number of taps is index + 1. So, 2 + 1 = 3
+      // digit returned will be 3
       correctAnswerIndex: 2,
     ),
     // You can add more puzzles here later
-    // 'puzzle_C': TriviaQuestion(...)
+    // 'puzzle_C': TriviaQuestion(...),
   };
 
   @override
@@ -273,13 +272,13 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
     if (_collectedAnswers.length == 3) {
       _log.info("Vault code complete! Digits: $_collectedAnswers");
       await _sendTextToGlasses('Congratulations, \nyou found the last digit, \ntry cracking the lock!');
-      await Future.delayed(const Duration(seconds: 4)); // A longer delay for the final message
+      await Future.delayed(const Duration(seconds: 6)); // A longer delay for the final message
     } else {
 
       // show the "Quest Complete" message and wait
       _log.info("Game completed! Received digit: $gameResult");
       await _sendTextToGlasses("     Success!\n Digit Found: $gameResult");
-      await Future.delayed(const Duration(seconds: 2)); // Give user time to read
+      await Future.delayed(const Duration(seconds: 3)); // Give user time to read
     }
   }
 

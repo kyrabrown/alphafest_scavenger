@@ -49,6 +49,12 @@ class TriviaGameScreenState extends State<TriviaGameScreen> {
   void processTap(int tapCount) {
     if (_answered) return; // don't process taps if they already answered
 
+    // Dont process taps if they tap more than the number of optioins shown
+    if (tapCount > widget.question.options.length){
+      widget.sendTextToGlasses("Invalid option. Please choose a number between 1 and ${widget.question.options.length}.");
+      return;
+    }
+
     setState(() {
       _answered = true; // lock in the answer
 
@@ -122,7 +128,7 @@ class TriviaGameScreenState extends State<TriviaGameScreen> {
       backgroundColor = _isCorrect ? Colors.green[900]! : Colors.red[900]!;
 
       if (_isCorrect) {
-        // --- UI For a CORRECT Answ.er ---
+        // --- UI For a CORRECT Answer ---
         bodyWidget = Padding(
           padding: const EdgeInsets.only(top: 30.0, bottom: 20.0),
           child: Column(
@@ -150,13 +156,12 @@ class TriviaGameScreenState extends State<TriviaGameScreen> {
                     crossAxisCount: 2, // 2 columns
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
-                    children: List.generate(4, (index) {
+                    children: List.generate(3, (index) {
 
                       final List<String> imageNames = [
                         'robber.png',    // Top-left
                         'money.png',     // Top-right
                         'lock.png',      // Bottom-left
-                        'coins.png'      // Bottom-right
                       ];
 
                       // Make sure to create and add these assets to your pubspec.yaml
