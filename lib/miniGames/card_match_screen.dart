@@ -89,7 +89,7 @@ class CardMatchScreenState extends State<CardMatchScreen> {
         _foundMatchingPairs.add(cardIdentifier);
         _lastScannedMatchingCard = null; // Reset for the next pair
         setState(() {
-          _currentImagePath = null; // Clear the image after a match
+          _currentImagePath = _cardImageMap[cardIdentifier]; // Clear the image after a match
         });
 
         await widget.sendTextToGlasses("Congrats! You found a match!");

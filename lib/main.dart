@@ -155,7 +155,7 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
       // correct answer "Four" is at index 3 of the options list
       // correct number of taps is index + 1. So, 3 + 1 = 4
       // digit returned will be 4
-      correctAnswerIndex: 3,
+      correctAnswerIndex: 2,
     ),
     // You can add more puzzles here later
     // 'puzzle_C': TriviaQuestion(...)

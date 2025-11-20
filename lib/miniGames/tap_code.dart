@@ -22,7 +22,7 @@ class TapGameScreenState extends State<TapGameScreen> {
 
   // --- Game Logic State ---
   final List<int> _correctSequence = [2, 1, 3];
-  final int _gameResultDigit = 5; // what's returned back to main
+  final int _gameResultDigit = 4; // what's returned back to main
 
   List<int> _userSequence = [];
   String _feedbackMessage = '- - - -';
