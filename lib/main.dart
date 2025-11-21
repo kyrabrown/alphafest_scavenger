@@ -150,7 +150,6 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
         "    1 tap: Robber",
         "    2 taps: Cash",
         "    3 taps: Lock",
-        "    3 taps: Coins",
       ],
       // correct answer "Lock" is at index 2 of the options list
       // correct number of taps is index + 1. So, 2 + 1 = 3

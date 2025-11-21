@@ -20,10 +20,10 @@ class IntroScreenState extends State<IntroScreen> {
   // ];
 
   final List<String> _narrative = [
-    "Welcome to the team. \nBefore you receive the first digit, \nkeep in mind.",
-    "To find the next digit, you \nwill also need a digital password.",
-    "To find information on \nthe password...",
-    "Scan the cards to find a match.",
+    "Welcome to the team. \nThe first digit we know is 5.",
+    "To find the next digit...\nYou must scan the cards \nto find all 3 matches .",
+    "This will then give you \na digital password",
+    "Input this password \nto receive the 2nd digit",
     "Good luck!"
   ];
 

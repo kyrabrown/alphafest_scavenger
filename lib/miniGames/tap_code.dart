@@ -147,7 +147,7 @@ class TapGameScreenState extends State<TapGameScreen> {
             ),
             const SizedBox(height: 10),
             const Text(
-              "Use your glasses to input the digital password.",
+              "Use your glasses to input the digital password.\n ex. 2 tap = digit 2, 3 taps = digit 3",
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 18, color: Colors.white70),
             ),
