@@ -51,7 +51,7 @@ class TriviaGameScreenState extends State<TriviaGameScreen> {
 
     // Dont process taps if they tap more than the number of optioins shown
     if (tapCount > widget.question.options.length){
-      widget.sendTextToGlasses("Invalid option. Please choose a number between 1 and ${widget.question.options.length}.");
+      widget.sendTextToGlasses("Invalid option. \nPlease choose a number between \n1 and ${widget.question.options.length}.");
       return;
     }
 
@@ -161,6 +161,7 @@ class TriviaGameScreenState extends State<TriviaGameScreen> {
                       final List<String> imageNames = [
                         'robber.png',    // Top-left
                         'money.png',     // Top-right
+                        'coins.png',      // Bottom-right
                         'lock.png',      // Bottom-left
                       ];
 
