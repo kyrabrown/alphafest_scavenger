@@ -273,6 +273,7 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
       _log.info("Vault code complete! Digits: $_collectedAnswers");
       await _sendTextToGlasses('Congratulations, \nyou found the last digit, \ntry cracking the lock!');
       await Future.delayed(const Duration(seconds: 6)); // A longer delay for the final message
+
     } else {
 
       // show the "Quest Complete" message and wait
@@ -389,8 +390,10 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
             if (!mounted) return;
             await _handleGameCompletion(gameResult);
           }
-          // After a game finishes, refresh the main state.
-          await onRun();
+
+          if (_collectedAnswers.length < 3) {
+            await onRun();
+          }
         });
 
         _processing = false;
