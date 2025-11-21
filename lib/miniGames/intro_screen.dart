@@ -23,7 +23,7 @@ class IntroScreenState extends State<IntroScreen> {
     "Welcome to the team. \nBefore you receive the first digit, \nkeep in mind.",
     "To find the next digit, you \nwill also need a digital password.",
     "To find information on \nthe password...",
-    "Scan the cards to find a match.",
+    "Scan the cards to find all 3 matches.",
     "Good luck!"
   ];
 
