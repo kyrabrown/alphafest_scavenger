@@ -1,9 +1,9 @@
 # The Heist: A Frame Mini-Game Adventure
+**AlphaFest B Term Version**
 
 Welcome to "The Heist," an interactive adventure game built with Flutter that uses Frame glasses as the primary display.
 
-Your mission, should you choose to accept it, is to crack a bank vault by completing a series of challenges. Scan QR codes to begin mini-games, follow the instructions on your glasses, and collect the three digits of the secret vault code.
-
+Your mission, should you choose to accept it, is to crack a bank vault by completing a series of challenges. Scan QR codes to begin mini-games, follow the instructions on your glasses, and collect the three digits of the secret vault code. This vault code will then be used to open a physical lock.
 
 ## Disclaimer
 This game was created by building on top of frame_flutter_camera developed from CitizenOneX.
