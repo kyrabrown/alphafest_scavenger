@@ -25,9 +25,10 @@ The heist is broken down into a series of challenges, each initiated by scanning
 
 - **Simon Says (`minigame:simon_says`):** An IMU-based challenge. Calibrate by holding your head still, then follow the commands on the glasses—look up, down, left, or right—to test your reflexes.
 
-### Screenshots
+### Overall Game Flow
 
-*(You can replace these with new screenshots of your game!)*
+*The user will collect a series of digits as they complete each mini game.*
+![Screenshot1](docs/flow.png)
 
-![Screenshot1](docs/screenshot1.png)
-![Screenshot2](docs/screenshot2.png)
+### Loading Screen UI
+![Screenshot2](docs/starting.png)
