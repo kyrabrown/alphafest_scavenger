@@ -10,11 +10,11 @@ class InGameScreen extends StatelessWidget {
   final String gameImagePath;
 
   const InGameScreen({
-    Key? key,
+    super.key,
     required this.gameWidget,
     required this.gameName,
     required this.gameImagePath,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

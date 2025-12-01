@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 class IntroScreen extends StatefulWidget {
   final Future<void> Function(String) sendTextToGlasses;
 
-  const IntroScreen({Key? key, required this.sendTextToGlasses}) : super(key: key);
+  const IntroScreen({super.key, required this.sendTextToGlasses});
 
   @override
   State<IntroScreen> createState() => IntroScreenState();
@@ -12,13 +12,6 @@ class IntroScreen extends StatefulWidget {
 
 class IntroScreenState extends State<IntroScreen> {
   // The story or instructions, broken into parts.
-  // final List<String> _narrative = [
-  //   "Welcome to the team.\nYour mission, should you choose to accept it...",
-  //   "Is to crack the vault at the Grand Bank.",
-  //   "The code is split into 3 parts. You must find the last 2 all.",
-  //   "Look for QR codes to start challenges. Good luck.",
-  // ];
-
   final List<String> _narrative = [
     "Welcome to the team. \nThe first digit we know is 5.",
     "To find the next digit...\nYou must scan the cards \nto find all 3 matches .",

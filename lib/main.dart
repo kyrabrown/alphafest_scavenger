@@ -524,7 +524,7 @@ class HomePageState extends State<HomePage> with SimpleFrameAppState, FrameVisio
               ],
             ),
           ),
-          Divider(color: Colors.greenAccent.withOpacity(0.5), thickness: 1),
+          Divider(color: Colors.greenAccent.withValues(), thickness: 1),
           // The list of photos taken
           Expanded(
             child: ListView.separated(

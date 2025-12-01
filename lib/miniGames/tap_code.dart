@@ -63,7 +63,6 @@ class TapGameScreenState extends State<TapGameScreen> {
     // Check for an incorrect tap.
     for (int i = 0; i < _userSequence.length; i++) {
       if (_userSequence[i] != _correctSequence[i]) {
-        // _feedbackMessage = 'Incorrect! Sequence reset.';
         _userSequence = []; // reset the sequence.
 
         widget.sendTextToGlasses('Incorrect!');
@@ -71,7 +70,6 @@ class TapGameScreenState extends State<TapGameScreen> {
         // after showing "Incorrect", reset the message back after 2 seconds.
         _resetFeedbackTimer = Timer(const Duration(seconds: 2), () {
           setState(() {
-            // _feedbackMessage = 'Waiting for taps...';
             widget.sendTextToGlasses('Waiting for taps...\n     - - -');
           });
         });
@@ -81,8 +79,6 @@ class TapGameScreenState extends State<TapGameScreen> {
 
     // we get here = sequence is correct so far, send progress to user
     widget.sendTextToGlasses(glassesStatus);
-
-    // _feedbackMessage = 'Sequence: ${_userSequence.join(" - ")}';
 
     // Check for successful completion.
     if (_userSequence.length == _correctSequence.length) {

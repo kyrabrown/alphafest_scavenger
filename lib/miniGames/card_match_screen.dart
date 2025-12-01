@@ -6,10 +6,10 @@ class CardMatchScreen extends StatefulWidget {
   final String initialQrContent;
 
   const CardMatchScreen({
-    Key? key,
+    super.key,
     required this.sendTextToGlasses,
     required this.initialQrContent,
-  }) : super(key: key);
+  });
 
   @override
   CardMatchScreenState createState() => CardMatchScreenState();
